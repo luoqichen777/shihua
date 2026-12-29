@@ -85,7 +85,7 @@ function bubble(m,i){
   const html=text.map((s,k)=>k%2?`<pre><code>${hi(s.replace(/^\r?\n|\r?\n$/g,''))}</code></pre>`:hi(s)).join('');
   const body=text.length%2===0?hi(m.text):html;
   return `<article id="msg${i}" class="${user?'user':'assistant'}">
-    <div class="msgTop row"><strong>${user?'你':esc(active.source)}</strong><small>${m.time?stamp(m.time).slice(5):''}</small><small class="line" title="原日志行号">L${m.line}</small>
+    <div class="msgTop row"><strong>${esc(speaker(m.role,active.source))}</strong><small>${m.time?stamp(m.time).slice(5):''}</small><small class="line" title="日志行号或导出记录序号">L${m.line}</small>
     <div class="msgTools row">${ctl('copyMsg','复制消息','copy',i)}${ctl('mark',active.marks.has(i)?'移除摘录':'加入摘录','mark',i,active.marks.has(i))}</div></div>
     <div class="msgBody">${body}</div></article>`;
 }
@@ -107,7 +107,7 @@ function renderReader(){
       <div class="row meta">${badge(v.source)}<span title="${esc(v.cwd)}">${esc(leaf(v.cwd))}</span><span>${v.messages.length} 条消息</span>${btn('info','来源','info','plain')}</div>
     </div>${btn('md','导出 MD','download')}${btn('handoff','接着聊','send','btn small primary')}</div>
     ${all.length>1?`<div class="versionBar row">${icon('fork')}<span>同一会话有 ${all.length} 个版本 · 正在看版本 ${idx+1}</span>${btn('compare','比对版本','right','link')}</div>`:''}
-    ${v.files.some(warnings)?`<div class="notice">${btn('info','有日志行被跳过，查看详情','info','link warn')}</div>`:''}
+    ${v.files.some(warnings)?`<div class="notice">${btn('info','有导入提示，查看详情','info','link warn')}</div>`:''}
     ${q?`<div class="hitBar row"><span id="hitCount">${hits.length?'第 1 / '+hits.length+' 条命中消息':'匹配到对话信息'}</span>${hits.length?ctl('prev','上一条匹配','up')+ctl('next','下一条匹配','down'):''}</div>`:''}`;
   readerFoot();
   renderWindow(hits[0]||0);
@@ -154,7 +154,7 @@ function info(){
     <h3>时间范围</h3><p>${stamp(v.start)} 至 ${stamp(v.end)}</p>
     <h3>来源文件 · ${v.files.length} 份</h3>
     ${v.files.map(f=>`<div class="fileNote"><code>${esc(f.path)}</code>${f.cwd!==v.cwd?'<small>项目　'+esc(f.cwd||'未记录')+'</small>':''}${f.title!==v.title?'<small>标题　'+esc(f.title)+'</small>':''}<small>${warnings(f)||'未检测到损坏或超长行'}</small></div>`).join('')}
-    <p>路径相对于所选目录。相同副本沿用第一份的时间和标题，消息旁的 L 表示第一份文件中的行号。只显示可识别的用户和助手文本。</p></div>`,btn('close','完成','check'));
+    <p>路径相对于所选目录。相同副本沿用第一份的时间和标题，消息旁的 L 表示第一份文件中的行号或导出记录序号。只显示可识别的用户和助手文本。</p></div>`,btn('close','完成','check'));
 }
 function compare(){
   const versions=lib.groups.get(active.key).versions;
@@ -162,7 +162,7 @@ function compare(){
 const sample=(v,other,i)=>{
     const m=v.messages[i],n=other.messages[i];
     if(!m)return '此版本在这里结束';
-    const label=`<b>${m.role==='user'?'你':v.source}</b>　`;
+    const label=`<b>${esc(speaker(m.role,v.source))}</b>　`;
     if(!n || m.role!==n.role)return label+esc(clip(m.text,180));
     let pos=0;
     while(pos<m.text.length && m.text[pos]===n.text[pos])pos++;

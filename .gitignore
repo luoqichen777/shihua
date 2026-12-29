@@ -3,6 +3,11 @@ fixtures/
 verify-*/
 *.jsonl
 *.ndjson
+*.zst
+*.zstd
+MyActivity*.json
+session-*.json
+Conversation with Muse*.txt
 *.zip
 拾话.html
 Shihua.html

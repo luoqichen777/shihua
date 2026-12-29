@@ -248,3 +248,32 @@ progress{width:100%;height:10px;margin:22px 0 10px}
  #tools button svg{display:none}
  .btn.small{padding:0 8px}
 }
+.indigo,.srcTag.indigo svg{background:#e9f0ff;color:#3456ab}
+.violet,.srcTag.violet svg{background:#f0eafe;color:#7541ad}
+.blue,.srcTag.blue svg{background:#e2f3fc;color:#1a688f}
+.srcTag.indigo,.srcTag.blue,.srcTag.violet{background:none;color:var(--ink)}
+#sources{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#sources button{padding:5px 6px}
+.pathTools{display:flex;align-items:center;gap:4px}
+.pathTools .link{font-size:13px}
+.importText .pasteLink{margin:14px 0 0 -6px}
+.importText p{margin-bottom:20px}
+#dropzone{padding-top:29px;padding-bottom:23px}
+.prose a{color:var(--green)}
+.pasteForm label{display:flex;gap:6px;flex:1;flex-direction:column;font-size:14px}
+.pasteForm select{background:white;padding:6px 8px;border:1px solid #bfd1c6;border-radius:8px}
+.pasteForm textarea{height:32vh}
+#pasteCount{color:var(--green);margin:12px 0 4px}
+#modalBody .pathRow{grid-template-columns:128px minmax(0,1fr) auto}
+@media(max-width:820px){#dropzone{padding:20px}.art{right:0;width:32%}}
+@media(max-width:640px){
+ #dropzone{padding:4px 8px 10px}
+ .art{width:158px}
+ .importText .pasteLink{margin-top:10px}
+ #modalBody .pathRow,.pathRow{grid-template-columns:minmax(0,1fr) auto}
+ .pathTools{grid-column:2;grid-row:1;gap:0}
+ .pathRow code{grid-row:2;grid-column:1 / -1}
+ .pathTools .link{font-size:12px}
+ .pathRow{padding:6px 0 9px}
+ .pasteForm label{min-width:0}
+}

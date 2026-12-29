@@ -12,20 +12,15 @@ self.onmessage=async ({data:{files,used}})=>{
     }
     try {
       progress(0);
-      const {session,badLines,skippedLines}=await LogParser.parse(file,path,progress,48000000-used);
-      const weight=session?session.messages.reduce((n,m)=>n+m.text.length+60,0):0;
-      if(used+weight>48000000){
-        postMessage({type:'limit',i});
-        return;
-      }
-      used+=weight;
-      postMessage({type:'file',file:{path,badLines,skippedLines},session,weight});
+      const result=await Intake.read(file,path,progress,48000000-used);
+      used+=result.weight;
+      postMessage({type:'file',...result});
     }catch(e){
       if(e.code==='TEXT_LIMIT'){
         postMessage({type:'limit',i});
         return;
       }
-      postMessage({type:'file',file:{path,error:true,badLines:0,skippedLines:0}});
+      postMessage({type:'file',file:{path,error:true,badLines:0,skippedLines:0,note:e.note||(/\.zstd?$/i.test(path)?'压缩日志无法解码，请改用 DSH 的 /export 导出。':'')}});
     }
     base+=file.size;
   }

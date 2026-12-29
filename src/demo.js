@@ -48,5 +48,19 @@ function sampleFiles(){
     '我想保留一个让读者写留言的空白区。',
     '可以把背面下半部留白，只在底部印两条浅灰色的引导线。'
   ]);
+const t=Date.UTC(2026,10,16,6);
+  items.push(file('像素画/session.v4.jsonl',[
+    {type:'session',version:4,id:'dsh-demo',createdAt:t,cwd:'D:\\Studio\\pixel'},
+    {type:'user/message',surfaceOp:'append',time:t,data:{source:{kind:'user'},content:[{type:'text',text:'给像素小屋选一组夜景配色'}]}},
+    {type:'assistant/message',surfaceOp:'append',time:t+9000,data:{message:{content:[{type:'text',text:'墙面用深蓝，窗户留一盏琥珀色的小灯。屋顶点上灰蓝色的反光，画出月光照过的边缘。'}]}}}
+  ]));
+  items.push(file('Gemini Apps/MyActivity.json',[[{
+    header:'Gemini Apps',title:'Prompted 为周末骑行规划一条湖边路线',time:new Date(t-86400000).toISOString(),
+    safeHtmlItem:[{html:'<p>从西岸码头出发，经过芦苇滩，最后在东岸咖啡馆休息。</p><p>返程走湖边绿道，避开机动车道。</p>'}]
+  }]]));
+  items.push(file('Muse/Conversation with Muse AI_demo.txt',[
+    'Conversation with Muse AI','','[2026-11-14 06:00:00] You: 写一段给未来自己的留言',
+    '[2026-11-14 06:00:03] Muse AI: 如果你又遇到一个需要很久才能完成的计划，想想阳台上那棵柠檬树。第一颗果子熟的时候，你已经浇了两年水。'
+  ]));
   return items;
 }

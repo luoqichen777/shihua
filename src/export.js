@@ -9,8 +9,8 @@
     const d = dateOf(ms);
     return d ? day(d) + ' ' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(pad).join(':') : '';
   }
-  const role = message => message.role === 'user' ? '用户' : '助手';
-  const source = s => s.source === 'Claude Code' ? 'Claude Code' : 'Codex';
+  const role = message => message.role === 'user' ? '用户' : message.role === 'unknown' ? '原文（角色未知）' : '助手';
+  const source = s => ['Codex','Claude Code','DSH','Gemini','Muse'].includes(s.source) ? s.source : 'Codex';
 
   // Bound titles by both UTF-16 units (Windows) and bytes (many other filesystems).
   // Keep all original message text, even if the first prompt doubles as a title.

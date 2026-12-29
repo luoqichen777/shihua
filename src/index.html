@@ -24,29 +24,30 @@
     </div>
   </div>
 </header>
-<input type="file" id="chooseFiles" multiple accept=".jsonl,.ndjson" hidden>
+<input type="file" id="chooseFiles" multiple accept=".jsonl,.ndjson,.json,.zstd,.zst,.zip,.txt" hidden>
 <input type="file" id="chooseFolder" multiple webkitdirectory hidden>
 <main id="start">
   <section class="intro">
     <div><h1>找回你的 AI 对话</h1>
-    <p>打开 Codex 和 Claude Code 的本地记录，查找旧消息，接着上次的进度聊。</p></div>
+    <p>在一处搜索 Codex、Claude Code、DSH、Gemini 和 Muse 的记录。</p></div>
     <button class="link" data-action="demo"><b data-icon="play"></b>试用示例</button>
   </section>
   <section id="dropzone" aria-label="日志导入">
     <div class="dotted"></div>
     <div class="art"><!--ART--></div>
     <div class="importText">
-      <h2>将日志文件或文件夹拖到这里</h2>
-      <p>支持批量读取 .jsonl 和 .ndjson 文件</p>
+      <h2>拖入对话文件、导出包或文件夹</h2>
+      <p>支持 JSONL、JSON、Zstd、ZIP 和 Muse 文本</p>
       <div class="row choices">
         <button data-action="folder" class="btn primary"><b data-icon="folder"></b>选择文件夹</button>
         <button data-action="files" class="btn"><b data-icon="files"></b>选择文件</button>
       </div>
+      <button data-action="paste" class="link pasteLink"><b data-icon="copy"></b>也可以粘贴对话</button>
     </div>
   </section>
   <section id="guide">
     <div class="split guideHead">
-      <h2>在哪里找到日志？</h2>
+      <h2>从哪里导入？</h2>
       <div class="switch" aria-label="系统路径"><button data-os="windows" aria-pressed="true">Windows</button><button data-os="unix" aria-pressed="false">macOS / Linux</button></div>
     </div>
     <p id="hint"></p>
@@ -75,6 +76,9 @@
         <button data-source="" aria-pressed="true">全部</button>
         <button data-source="Codex">Codex</button>
         <button data-source="Claude Code">Claude Code</button>
+        <button data-source="DSH">DSH</button>
+        <button data-source="Gemini">Gemini</button>
+        <button data-source="Muse">Muse</button>
       </div>
     </div>
     <div id="results"></div>

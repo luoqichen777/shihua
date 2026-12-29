@@ -31,11 +31,11 @@ function doZip(){
   }catch(e){show('未能打包',`<p>${esc(e.message)} 请缩小筛选范围重试。</p>`,btn('close','关闭'))}
 }
 const actions={
-  help, demo:()=>begin(sampleFiles(),true),folder:()=>choose('chooseFolder'),files:()=>choose('chooseFiles'),
+  help,how,paste:pasteDialog,pasteSave:savePaste, demo:()=>begin(sampleFiles(),true),folder:()=>choose('chooseFolder'),files:()=>choose('chooseFiles'),
   stop:()=>finish('已停止，仅保留读完的文件。'),path:i=>copy(locationFor(i),'路径已复制'),close:()=>modal.close(),
   add:()=>show('导入日志',`<p>${demo?'选好日志后将退出示例。':'追加已有记录或备份。相同来源和会话 ID 的日志会自动比对。'}</p>`+
-    roots.map(([s,n],i)=>`<div class="pathRow"><span>${s} ${n}</span><code>${esc(locationFor(i))}</code>${ctl('path','复制路径','copy',i)}</div>`).join(''),
-    btn('files','选择文件','files')+btn('folder','选择文件夹','folder','btn primary small')),
+    roots.map(([s,n],i)=>`<div class="pathRow"><span>${s} ${n}</span><code>${esc(locationFor(i))}</code><div class="pathTools">${i>=3?btn('how','指南','','link',i):''}${ctl('path','复制路径','copy',i)}</div></div>`).join(''),
+    btn('paste','粘贴对话','copy')+btn('files','选择文件','files')+btn('folder','选择文件夹','folder','btn primary small')),
   clear:()=>{
     if(demo){clearAll();return}
     show('清空本次导入？','<p>本页的对话和书签将被清空。原始日志、已导出的文件不会受到影响。</p>',btn('close','取消')+btn('clearNow','确认清空','clear','btn primary small'));

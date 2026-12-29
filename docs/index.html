@@ -256,6 +256,35 @@ progress{width:100%;height:10px;margin:22px 0 10px}
  #tools button svg{display:none}
  .btn.small{padding:0 8px}
 }
+.indigo,.srcTag.indigo svg{background:#e9f0ff;color:#3456ab}
+.violet,.srcTag.violet svg{background:#f0eafe;color:#7541ad}
+.blue,.srcTag.blue svg{background:#e2f3fc;color:#1a688f}
+.srcTag.indigo,.srcTag.blue,.srcTag.violet{background:none;color:var(--ink)}
+#sources{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#sources button{padding:5px 6px}
+.pathTools{display:flex;align-items:center;gap:4px}
+.pathTools .link{font-size:13px}
+.importText .pasteLink{margin:14px 0 0 -6px}
+.importText p{margin-bottom:20px}
+#dropzone{padding-top:29px;padding-bottom:23px}
+.prose a{color:var(--green)}
+.pasteForm label{display:flex;gap:6px;flex:1;flex-direction:column;font-size:14px}
+.pasteForm select{background:white;padding:6px 8px;border:1px solid #bfd1c6;border-radius:8px}
+.pasteForm textarea{height:32vh}
+#pasteCount{color:var(--green);margin:12px 0 4px}
+#modalBody .pathRow{grid-template-columns:128px minmax(0,1fr) auto}
+@media(max-width:820px){#dropzone{padding:20px}.art{right:0;width:32%}}
+@media(max-width:640px){
+ #dropzone{padding:4px 8px 10px}
+ .art{width:158px}
+ .importText .pasteLink{margin-top:10px}
+ #modalBody .pathRow,.pathRow{grid-template-columns:minmax(0,1fr) auto}
+ .pathTools{grid-column:2;grid-row:1;gap:0}
+ .pathRow code{grid-row:2;grid-column:1 / -1}
+ .pathTools .link{font-size:12px}
+ .pathRow{padding:6px 0 9px}
+ .pasteForm label{min-width:0}
+}
 </style>
 </head>
 <body>
@@ -274,12 +303,12 @@ progress{width:100%;height:10px;margin:22px 0 10px}
     </div>
   </div>
 </header>
-<input type="file" id="chooseFiles" multiple accept=".jsonl,.ndjson" hidden>
+<input type="file" id="chooseFiles" multiple accept=".jsonl,.ndjson,.json,.zstd,.zst,.zip,.txt" hidden>
 <input type="file" id="chooseFolder" multiple webkitdirectory hidden>
 <main id="start">
   <section class="intro">
     <div><h1>找回你的 AI 对话</h1>
-    <p>打开 Codex 和 Claude Code 的本地记录，查找旧消息，接着上次的进度聊。</p></div>
+    <p>在一处搜索 Codex、Claude Code、DSH、Gemini 和 Muse 的记录。</p></div>
     <button class="link" data-action="demo"><b data-icon="play"></b>试用示例</button>
   </section>
   <section id="dropzone" aria-label="日志导入">
@@ -323,17 +352,18 @@ progress{width:100%;height:10px;margin:22px 0 10px}
 </svg>
 </div>
     <div class="importText">
-      <h2>将日志文件或文件夹拖到这里</h2>
-      <p>支持批量读取 .jsonl 和 .ndjson 文件</p>
+      <h2>拖入对话文件、导出包或文件夹</h2>
+      <p>支持 JSONL、JSON、Zstd、ZIP 和 Muse 文本</p>
       <div class="row choices">
         <button data-action="folder" class="btn primary"><b data-icon="folder"></b>选择文件夹</button>
         <button data-action="files" class="btn"><b data-icon="files"></b>选择文件</button>
       </div>
+      <button data-action="paste" class="link pasteLink"><b data-icon="copy"></b>也可以粘贴对话</button>
     </div>
   </section>
   <section id="guide">
     <div class="split guideHead">
-      <h2>在哪里找到日志？</h2>
+      <h2>从哪里导入？</h2>
       <div class="switch" aria-label="系统路径"><button data-os="windows" aria-pressed="true">Windows</button><button data-os="unix" aria-pressed="false">macOS / Linux</button></div>
     </div>
     <p id="hint"></p>
@@ -362,6 +392,9 @@ progress{width:100%;height:10px;margin:22px 0 10px}
         <button data-source="" aria-pressed="true">全部</button>
         <button data-source="Codex">Codex</button>
         <button data-source="Claude Code">Claude Code</button>
+        <button data-source="DSH">DSH</button>
+        <button data-source="Gemini">Gemini</button>
+        <button data-source="Muse">Muse</button>
       </div>
     </div>
     <div id="results"></div>
@@ -649,6 +682,1614 @@ progress{width:100%;height:10px;margin:22px 0 10px}
 })();
 
 ;
+/* fzstd 0.1.1 (https://www.npmjs.com/package/fzstd/v/0.1.1)
+ Vendored lib/index.js with a worker wrapper and allocation limits for DSH.
+
+MIT License
+
+Copyright (c) 2020 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+(() => {
+const exports = {};
+"use strict";
+// Some numerical data is initialized as -1 even when it doesn't need initialization to help the JIT infer types
+// aliases for shorter compressed code (most minifers don't do this)
+var ab = ArrayBuffer, u8 = Uint8Array, u16 = Uint16Array, i16 = Int16Array, u32 = Uint32Array, i32 = Int32Array;
+var slc = function (v, s, e) {
+    if (u8.prototype.slice)
+        return u8.prototype.slice.call(v, s, e);
+    if (s == null || s < 0)
+        s = 0;
+    if (e == null || e > v.length)
+        e = v.length;
+    var n = new u8(e - s);
+    n.set(v.subarray(s, e));
+    return n;
+};
+var fill = function (v, n, s, e) {
+    if (u8.prototype.fill)
+        return u8.prototype.fill.call(v, n, s, e);
+    if (s == null || s < 0)
+        s = 0;
+    if (e == null || e > v.length)
+        e = v.length;
+    for (; s < e; ++s)
+        v[s] = n;
+    return v;
+};
+var cpw = function (v, t, s, e) {
+    if (u8.prototype.copyWithin)
+        return u8.prototype.copyWithin.call(v, t, s, e);
+    if (s == null || s < 0)
+        s = 0;
+    if (e == null || e > v.length)
+        e = v.length;
+    while (s < e) {
+        v[t++] = v[s++];
+    }
+};
+/**
+ * Codes for errors generated within this library
+ */
+exports.ZstdErrorCode = {
+    InvalidData: 0,
+    WindowSizeTooLarge: 1,
+    InvalidBlockType: 2,
+    FSEAccuracyTooHigh: 3,
+    DistanceTooFarBack: 4,
+    UnexpectedEOF: 5
+};
+// error codes
+var ec = [
+    'invalid zstd data',
+    'window size too large (>8 MiB)',
+    'invalid block type',
+    'FSE accuracy too high',
+    'match distance too far back',
+    'unexpected EOF'
+];
+var err = function (ind, msg, nt) {
+    var e = new Error(msg || ec[ind]);
+    e.code = ind;
+    if (Error.captureStackTrace)
+        Error.captureStackTrace(e, err);
+    if (!nt)
+        throw e;
+    return e;
+};
+var rb = function (d, b, n) {
+    var i = 0, o = 0;
+    for (; i < n; ++i)
+        o |= d[b++] << (i << 3);
+    return o;
+};
+var b4 = function (d, b) { return (d[b] | (d[b + 1] << 8) | (d[b + 2] << 16) | (d[b + 3] << 24)) >>> 0; };
+// read Zstandard frame header
+var rzfh = function (dat, w) {
+    var n3 = dat[0] | (dat[1] << 8) | (dat[2] << 16);
+    if (n3 == 0x2FB528 && dat[3] == 253) {
+        // Zstandard
+        var flg = dat[4];
+        //    single segment       checksum             dict flag     frame content flag
+        var ss = (flg >> 5) & 1, cc = (flg >> 2) & 1, df = flg & 3, fcf = flg >> 6;
+        if (flg & 8)
+            err(0);
+        // byte
+        var bt = 6 - ss;
+        // dict bytes
+        var db = df == 3 ? 4 : df;
+        // dictionary id
+        var di = rb(dat, bt, db);
+        bt += db;
+        // frame size bytes
+        var fsb = fcf ? (1 << fcf) : ss;
+        // frame source size
+        var fss = rb(dat, bt, fsb) + ((fcf == 1) && 256);
+        // window size
+        var ws = fss;
+        if (!ss) {
+            // window descriptor
+            var wb = 1 << (10 + (dat[5] >> 3));
+            ws = wb + (wb >> 3) * (dat[5] & 7);
+        }
+        if ((ss && (fcf === 3 || fss < 0)) || (!ss && dat[5] > 104) || ws > 8388608)
+            err(1);
+        var buf = new u8((w == 1 ? (fss || ws) : w ? 0 : ws) + 12);
+        buf[0] = 1, buf[4] = 4, buf[8] = 8;
+        return {
+            b: bt + fsb,
+            y: 0,
+            l: 0,
+            d: di,
+            w: (w && w != 1) ? w : buf.subarray(12),
+            e: ws,
+            o: new i32(buf.buffer, 0, 3),
+            u: fss,
+            c: cc,
+            m: Math.min(131072, ws)
+        };
+    }
+    else if (((n3 >> 4) | (dat[3] << 20)) == 0x184D2A5) {
+        // skippable
+        return b4(dat, 4) + 8;
+    }
+    err(0);
+};
+// most significant bit for nonzero
+var msb = function (val) {
+    var bits = 0;
+    for (; (1 << bits) <= val; ++bits)
+        ;
+    return bits - 1;
+};
+// read finite state entropy
+var rfse = function (dat, bt, mal) {
+    // table pos
+    var tpos = (bt << 3) + 4;
+    // accuracy log
+    var al = (dat[bt] & 15) + 5;
+    if (al > mal)
+        err(3);
+    // size
+    var sz = 1 << al;
+    // probabilities symbols  repeat   index   high threshold
+    var probs = sz, sym = -1, re = -1, i = -1, ht = sz;
+    // optimization: single allocation is much faster
+    var buf = new ab(512 + (sz << 2));
+    var freq = new i16(buf, 0, 256);
+    // same view as freq
+    var dstate = new u16(buf, 0, 256);
+    var nstate = new u16(buf, 512, sz);
+    var bb1 = 512 + (sz << 1);
+    var syms = new u8(buf, bb1, sz);
+    var nbits = new u8(buf, bb1 + sz);
+    while (sym < 255 && probs > 0) {
+        var bits = msb(probs + 1);
+        var cbt = tpos >> 3;
+        // mask
+        var msk = (1 << (bits + 1)) - 1;
+        var val = ((dat[cbt] | (dat[cbt + 1] << 8) | (dat[cbt + 2] << 16)) >> (tpos & 7)) & msk;
+        // mask (1 fewer bit)
+        var msk1fb = (1 << bits) - 1;
+        // max small value
+        var msv = msk - probs - 1;
+        // small value
+        var sval = val & msk1fb;
+        if (sval < msv)
+            tpos += bits, val = sval;
+        else {
+            tpos += bits + 1;
+            if (val > msk1fb)
+                val -= msv;
+        }
+        freq[++sym] = --val;
+        if (val == -1) {
+            probs += val;
+            syms[--ht] = sym;
+        }
+        else
+            probs -= val;
+        if (!val) {
+            do {
+                // repeat byte
+                var rbt = tpos >> 3;
+                re = ((dat[rbt] | (dat[rbt + 1] << 8)) >> (tpos & 7)) & 3;
+                tpos += 2;
+                sym += re;
+            } while (re == 3);
+        }
+    }
+    if (sym > 255 || probs)
+        err(0);
+    var sympos = 0;
+    // sym step (coprime with sz - formula from zstd source)
+    var sstep = (sz >> 1) + (sz >> 3) + 3;
+    // sym mask
+    var smask = sz - 1;
+    for (var s = 0; s <= sym; ++s) {
+        var sf = freq[s];
+        if (sf < 1) {
+            dstate[s] = -sf;
+            continue;
+        }
+        // This is split into two loops in zstd to avoid branching, but as JS is higher-level that is unnecessary
+        for (i = 0; i < sf; ++i) {
+            syms[sympos] = s;
+            do {
+                sympos = (sympos + sstep) & smask;
+            } while (sympos >= ht);
+        }
+    }
+    // After spreading symbols, should be zero again
+    if (sympos)
+        err(0);
+    for (i = 0; i < sz; ++i) {
+        // next state
+        var ns = dstate[syms[i]]++;
+        // num bits
+        var nb = nbits[i] = al - msb(ns);
+        nstate[i] = (ns << nb) - sz;
+    }
+    return [(tpos + 7) >> 3, {
+            b: al,
+            s: syms,
+            n: nbits,
+            t: nstate
+        }];
+};
+// read huffman
+var rhu = function (dat, bt) {
+    //  index  weight count
+    var i = 0, wc = -1;
+    //    buffer             header byte
+    var buf = new u8(292), hb = dat[bt];
+    // huffman weights
+    var hw = buf.subarray(0, 256);
+    // rank count
+    var rc = buf.subarray(256, 268);
+    // rank index
+    var ri = new u16(buf.buffer, 268);
+    // NOTE: at this point bt is 1 less than expected
+    if (hb < 128) {
+        // end byte, fse decode table
+        var _a = rfse(dat, bt + 1, 6), ebt = _a[0], fdt = _a[1];
+        bt += hb;
+        var epos = ebt << 3;
+        // last byte
+        var lb = dat[bt];
+        if (!lb)
+            err(0);
+        //  state1   state2   state1 bits   state2 bits
+        var st1 = 0, st2 = 0, btr1 = fdt.b, btr2 = btr1;
+        // fse pos
+        // pre-increment to account for original deficit of 1
+        var fpos = (++bt << 3) - 8 + msb(lb);
+        for (;;) {
+            fpos -= btr1;
+            if (fpos < epos)
+                break;
+            var cbt = fpos >> 3;
+            st1 += ((dat[cbt] | (dat[cbt + 1] << 8)) >> (fpos & 7)) & ((1 << btr1) - 1);
+            hw[++wc] = fdt.s[st1];
+            fpos -= btr2;
+            if (fpos < epos)
+                break;
+            cbt = fpos >> 3;
+            st2 += ((dat[cbt] | (dat[cbt + 1] << 8)) >> (fpos & 7)) & ((1 << btr2) - 1);
+            hw[++wc] = fdt.s[st2];
+            btr1 = fdt.n[st1];
+            st1 = fdt.t[st1];
+            btr2 = fdt.n[st2];
+            st2 = fdt.t[st2];
+        }
+        if (++wc > 255)
+            err(0);
+    }
+    else {
+        wc = hb - 127;
+        for (; i < wc; i += 2) {
+            var byte = dat[++bt];
+            hw[i] = byte >> 4;
+            hw[i + 1] = byte & 15;
+        }
+        ++bt;
+    }
+    // weight exponential sum
+    var wes = 0;
+    for (i = 0; i < wc; ++i) {
+        var wt = hw[i];
+        // bits must be at most 11, same as weight
+        if (wt > 11)
+            err(0);
+        wes += wt && (1 << (wt - 1));
+    }
+    // max bits
+    var mb = msb(wes) + 1;
+    // table size
+    var ts = 1 << mb;
+    // remaining sum
+    var rem = ts - wes;
+    // must be power of 2
+    if (rem & (rem - 1))
+        err(0);
+    hw[wc++] = msb(rem) + 1;
+    for (i = 0; i < wc; ++i) {
+        var wt = hw[i];
+        ++rc[hw[i] = wt && (mb + 1 - wt)];
+    }
+    // huf buf
+    var hbuf = new u8(ts << 1);
+    //    symbols                      num bits
+    var syms = hbuf.subarray(0, ts), nb = hbuf.subarray(ts);
+    ri[mb] = 0;
+    for (i = mb; i > 0; --i) {
+        var pv = ri[i];
+        fill(nb, i, pv, ri[i - 1] = pv + rc[i] * (1 << (mb - i)));
+    }
+    if (ri[0] != ts)
+        err(0);
+    for (i = 0; i < wc; ++i) {
+        var bits = hw[i];
+        if (bits) {
+            var code = ri[bits];
+            fill(syms, i, code, ri[bits] = code + (1 << (mb - bits)));
+        }
+    }
+    return [bt, {
+            n: nb,
+            b: mb,
+            s: syms
+        }];
+};
+// Tables generated using this:
+// https://gist.github.com/101arrowz/a979452d4355992cbf8f257cbffc9edd
+// default literal length table
+var dllt = /*#__PURE__*/ rfse(/*#__PURE__*/ new u8([
+    81, 16, 99, 140, 49, 198, 24, 99, 12, 33, 196, 24, 99, 102, 102, 134, 70, 146, 4
+]), 0, 6)[1];
+// default match length table
+var dmlt = /*#__PURE__*/ rfse(/*#__PURE__*/ new u8([
+    33, 20, 196, 24, 99, 140, 33, 132, 16, 66, 8, 33, 132, 16, 66, 8, 33, 68, 68, 68, 68, 68, 68, 68, 68, 36, 9
+]), 0, 6)[1];
+// default offset code table
+var doct = /*#__PURE__ */ rfse(/*#__PURE__*/ new u8([
+    32, 132, 16, 66, 102, 70, 68, 68, 68, 68, 36, 73, 2
+]), 0, 5)[1];
+// bits to baseline
+var b2bl = function (b, s) {
+    var len = b.length, bl = new i32(len);
+    for (var i = 0; i < len; ++i) {
+        bl[i] = s;
+        s += 1 << b[i];
+    }
+    return bl;
+};
+// literal length bits
+var llb = /*#__PURE__ */ new u8(( /*#__PURE__ */new i32([
+    0, 0, 0, 0, 16843009, 50528770, 134678020, 202050057, 269422093
+])).buffer, 0, 36);
+// literal length baseline
+var llbl = /*#__PURE__ */ b2bl(llb, 0);
+// match length bits
+var mlb = /*#__PURE__ */ new u8(( /*#__PURE__ */new i32([
+    0, 0, 0, 0, 0, 0, 0, 0, 16843009, 50528770, 117769220, 185207048, 252579084, 16
+])).buffer, 0, 53);
+// match length baseline
+var mlbl = /*#__PURE__ */ b2bl(mlb, 3);
+// decode huffman stream
+var dhu = function (dat, out, hu) {
+    var len = dat.length, ss = out.length, lb = dat[len - 1], msk = (1 << hu.b) - 1, eb = -hu.b;
+    if (!lb)
+        err(0);
+    var st = 0, btr = hu.b, pos = (len << 3) - 8 + msb(lb) - btr, i = -1;
+    for (; pos > eb && i < ss;) {
+        var cbt = pos >> 3;
+        var val = (dat[cbt] | (dat[cbt + 1] << 8) | (dat[cbt + 2] << 16)) >> (pos & 7);
+        st = ((st << btr) | val) & msk;
+        out[++i] = hu.s[st];
+        pos -= (btr = hu.n[st]);
+    }
+    if (pos != eb || i + 1 != ss)
+        err(0);
+};
+// decode huffman stream 4x
+// TODO: use workers to parallelize
+var dhu4 = function (dat, out, hu) {
+    var bt = 6;
+    var ss = out.length, sz1 = (ss + 3) >> 2, sz2 = sz1 << 1, sz3 = sz1 + sz2;
+    dhu(dat.subarray(bt, bt += dat[0] | (dat[1] << 8)), out.subarray(0, sz1), hu);
+    dhu(dat.subarray(bt, bt += dat[2] | (dat[3] << 8)), out.subarray(sz1, sz2), hu);
+    dhu(dat.subarray(bt, bt += dat[4] | (dat[5] << 8)), out.subarray(sz2, sz3), hu);
+    dhu(dat.subarray(bt), out.subarray(sz3), hu);
+};
+// read Zstandard block
+var rzb = function (dat, st, out) {
+    var _a;
+    var bt = st.b;
+    //    byte 0        block type
+    var b0 = dat[bt], btype = (b0 >> 1) & 3;
+    st.l = b0 & 1;
+    var sz = (b0 >> 3) | (dat[bt + 1] << 5) | (dat[bt + 2] << 13);
+    if (sz > 131072) err(0);
+    // end byte for block
+    var ebt = (bt += 3) + sz;
+    if (btype == 1) {
+        if (bt >= dat.length)
+            return;
+        st.b = bt + 1;
+        if (out) {
+            fill(out, dat[bt], st.y, st.y += sz);
+            return out;
+        }
+        return fill(new u8(sz), dat[bt]);
+    }
+    if (ebt > dat.length)
+        return;
+    if (btype == 0) {
+        st.b = ebt;
+        if (out) {
+            out.set(dat.subarray(bt, ebt), st.y);
+            st.y += sz;
+            return out;
+        }
+        return slc(dat, bt, ebt);
+    }
+    if (btype == 2) {
+        //    byte 3        lit btype     size format
+        var b3 = dat[bt], lbt = b3 & 3, sf = (b3 >> 2) & 3;
+        // lit src size  lit cmp sz 4 streams
+        var lss = b3 >> 4, lcs = 0, s4 = 0;
+        if (lbt < 2) {
+            if (sf & 1)
+                lss |= (dat[++bt] << 4) | ((sf & 2) && (dat[++bt] << 12));
+            else
+                lss = b3 >> 3;
+        }
+        else {
+            s4 = sf;
+            if (sf < 2)
+                lss |= ((dat[++bt] & 63) << 4), lcs = (dat[bt] >> 6) | (dat[++bt] << 2);
+            else if (sf == 2)
+                lss |= (dat[++bt] << 4) | ((dat[++bt] & 3) << 12), lcs = (dat[bt] >> 2) | (dat[++bt] << 6);
+            else
+                lss |= (dat[++bt] << 4) | ((dat[++bt] & 63) << 12), lcs = (dat[bt] >> 6) | (dat[++bt] << 2) | (dat[++bt] << 10);
+        }
+        ++bt;
+        // add literals to end - can never overlap with backreferences because unused literals always appended
+        var buf = out ? out.subarray(st.y, st.y + st.m) : new u8(st.m);
+        // starting point for literals
+        var spl = buf.length - lss;
+        if (lbt == 0)
+            buf.set(dat.subarray(bt, bt += lss), spl);
+        else if (lbt == 1)
+            fill(buf, dat[bt++], spl);
+        else {
+            // huffman table
+            var hu = st.h;
+            if (lbt == 2) {
+                var hud = rhu(dat, bt);
+                // subtract description length
+                lcs += bt - (bt = hud[0]);
+                st.h = hu = hud[1];
+            }
+            else if (!hu)
+                err(0);
+            (s4 ? dhu4 : dhu)(dat.subarray(bt, bt += lcs), buf.subarray(spl), hu);
+        }
+        // num sequences
+        var ns = dat[bt++];
+        if (ns) {
+            if (ns == 255)
+                ns = (dat[bt++] | (dat[bt++] << 8)) + 0x7F00;
+            else if (ns > 127)
+                ns = ((ns - 128) << 8) | dat[bt++];
+            // symbol compression modes
+            var scm = dat[bt++];
+            if (scm & 3)
+                err(0);
+            var dts = [dmlt, doct, dllt];
+            for (var i = 2; i > -1; --i) {
+                var md = (scm >> ((i << 1) + 2)) & 3;
+                if (md == 1) {
+                    // rle buf
+                    var rbuf = new u8([0, 0, dat[bt++]]);
+                    dts[i] = {
+                        s: rbuf.subarray(2, 3),
+                        n: rbuf.subarray(0, 1),
+                        t: new u16(rbuf.buffer, 0, 1),
+                        b: 0
+                    };
+                }
+                else if (md == 2) {
+                    // accuracy log 8 for offsets, 9 for others
+                    _a = rfse(dat, bt, 9 - (i & 1)), bt = _a[0], dts[i] = _a[1];
+                }
+                else if (md == 3) {
+                    if (!st.t)
+                        err(0);
+                    dts[i] = st.t[i];
+                }
+            }
+            var _b = st.t = dts, mlt = _b[0], oct = _b[1], llt = _b[2];
+            var lb = dat[ebt - 1];
+            if (!lb)
+                err(0);
+            var spos = (ebt << 3) - 8 + msb(lb) - llt.b, cbt = spos >> 3, oubt = 0;
+            var lst = ((dat[cbt] | (dat[cbt + 1] << 8)) >> (spos & 7)) & ((1 << llt.b) - 1);
+            cbt = (spos -= oct.b) >> 3;
+            var ost = ((dat[cbt] | (dat[cbt + 1] << 8)) >> (spos & 7)) & ((1 << oct.b) - 1);
+            cbt = (spos -= mlt.b) >> 3;
+            var mst = ((dat[cbt] | (dat[cbt + 1] << 8)) >> (spos & 7)) & ((1 << mlt.b) - 1);
+            for (++ns; --ns;) {
+                var llc = llt.s[lst];
+                var lbtr = llt.n[lst];
+                var mlc = mlt.s[mst];
+                var mbtr = mlt.n[mst];
+                var ofc = oct.s[ost];
+                var obtr = oct.n[ost];
+                cbt = (spos -= ofc) >> 3;
+                var ofp = 1 << ofc;
+                var off = ofp + (((dat[cbt] | (dat[cbt + 1] << 8) | (dat[cbt + 2] << 16) | (dat[cbt + 3] << 24)) >>> (spos & 7)) & (ofp - 1));
+                cbt = (spos -= mlb[mlc]) >> 3;
+                var ml = mlbl[mlc] + (((dat[cbt] | (dat[cbt + 1] << 8) | (dat[cbt + 2] << 16)) >> (spos & 7)) & ((1 << mlb[mlc]) - 1));
+                cbt = (spos -= llb[llc]) >> 3;
+                var ll = llbl[llc] + (((dat[cbt] | (dat[cbt + 1] << 8) | (dat[cbt + 2] << 16)) >> (spos & 7)) & ((1 << llb[llc]) - 1));
+                cbt = (spos -= lbtr) >> 3;
+                lst = llt.t[lst] + (((dat[cbt] | (dat[cbt + 1] << 8)) >> (spos & 7)) & ((1 << lbtr) - 1));
+                cbt = (spos -= mbtr) >> 3;
+                mst = mlt.t[mst] + (((dat[cbt] | (dat[cbt + 1] << 8)) >> (spos & 7)) & ((1 << mbtr) - 1));
+                cbt = (spos -= obtr) >> 3;
+                ost = oct.t[ost] + (((dat[cbt] | (dat[cbt + 1] << 8)) >> (spos & 7)) & ((1 << obtr) - 1));
+                if (off > 3) {
+                    st.o[2] = st.o[1];
+                    st.o[1] = st.o[0];
+                    st.o[0] = off -= 3;
+                }
+                else {
+                    var idx = off - (ll != 0);
+                    if (idx) {
+                        off = idx == 3 ? st.o[0] - 1 : st.o[idx];
+                        if (idx > 1)
+                            st.o[2] = st.o[1];
+                        st.o[1] = st.o[0];
+                        st.o[0] = off;
+                    }
+                    else
+                        off = st.o[0];
+                }
+                for (var i = 0; i < ll; ++i) {
+                    buf[oubt + i] = buf[spl + i];
+                }
+                oubt += ll, spl += ll;
+                var stin = oubt - off;
+                if (stin < 0) {
+                    var len = -stin;
+                    var bs = st.e + stin;
+                    if (len > ml)
+                        len = ml;
+                    for (var i = 0; i < len; ++i) {
+                        buf[oubt + i] = st.w[bs + i];
+                    }
+                    oubt += len, ml -= len, stin = 0;
+                }
+                for (var i = 0; i < ml; ++i) {
+                    buf[oubt + i] = buf[stin + i];
+                }
+                oubt += ml;
+            }
+            if (oubt != spl) {
+                while (spl < buf.length) {
+                    buf[oubt++] = buf[spl++];
+                }
+            }
+            else
+                oubt = buf.length;
+            if (out)
+                st.y += oubt;
+            else
+                buf = slc(buf, 0, oubt);
+        }
+        else if (out) {
+            st.y += lss;
+            if (spl) {
+                for (var i = 0; i < lss; ++i) {
+                    buf[i] = buf[spl + i];
+                }
+            }
+        }
+        else if (spl)
+            buf = slc(buf, spl);
+        st.b = ebt;
+        return buf;
+    }
+    err(2);
+};
+// concat
+var cct = function (bufs, ol) {
+    if (bufs.length == 1)
+        return bufs[0];
+    var buf = new u8(ol);
+    for (var i = 0, b = 0; i < bufs.length; ++i) {
+        var chk = bufs[i];
+        buf.set(chk, b);
+        b += chk.length;
+    }
+    return buf;
+};
+/**
+ * Decompresses Zstandard data
+ * @param dat The input data
+ * @param buf The output buffer. If unspecified, the function will allocate
+ *            exactly enough memory to fit the decompressed data. If your
+ *            data has multiple frames and you know the output size, specifying
+ *            it will yield better performance.
+ * @returns The decompressed data
+ */
+function decompress(dat, buf) {
+    var bufs = [], nb = +!buf;
+    var bt = 0, ol = 0;
+    for (; dat.length;) {
+        var st = rzfh(dat, nb || buf);
+        if (typeof st == 'object') {
+            if (nb) {
+                buf = null;
+                if (st.w.length == st.u) {
+                    bufs.push(buf = st.w);
+                    ol += st.u;
+                }
+            }
+            else {
+                bufs.push(buf);
+                st.e = 0;
+            }
+            for (; !st.l;) {
+                var blk = rzb(dat, st, buf);
+                if (!blk)
+                    err(5);
+                if (buf)
+                    st.e = st.y;
+                else {
+                    bufs.push(blk);
+                    ol += blk.length;
+                    cpw(st.w, 0, blk.length);
+                    st.w.set(blk, st.w.length - blk.length);
+                }
+            }
+            bt = st.b + (st.c * 4);
+        }
+        else
+            bt = st;
+        dat = dat.subarray(bt);
+    }
+    return cct(bufs, ol);
+}
+exports.decompress = decompress;
+/**
+ * Decompressor for Zstandard streamed data
+ */
+var Decompress = /*#__PURE__*/ (function () {
+    /**
+     * Creates a Zstandard decompressor
+     * @param ondata The handler for stream data
+     */
+    function Decompress(ondata) {
+        this.ondata = ondata;
+        this.c = [];
+        this.l = 0;
+        this.z = 0;
+    }
+    /**
+     * Pushes data to be decompressed
+     * @param chunk The chunk of data to push
+     * @param final Whether or not this is the last chunk in the stream
+     */
+    Decompress.prototype.push = function (chunk, final) {
+        if (typeof this.s == 'number') {
+            var sub = Math.min(chunk.length, this.s);
+            chunk = chunk.subarray(sub);
+            this.s -= sub;
+        }
+        var sl = chunk.length;
+        var ncs = sl + this.l;
+        if (!this.s) {
+            if (final) {
+                if (!ncs) {
+                    this.ondata(new u8(0), true);
+                    return;
+                }
+                // min for frame + one block
+                if (ncs < 5)
+                    err(5);
+            }
+            else if (ncs < 18) {
+                this.c.push(chunk);
+                this.l = ncs;
+                return;
+            }
+            if (this.l) {
+                this.c.push(chunk);
+                chunk = cct(this.c, ncs);
+                this.c = [];
+                this.l = 0;
+            }
+            if (typeof (this.s = rzfh(chunk)) == 'number')
+                return this.push(chunk, final);
+        }
+        if (typeof this.s != 'number') {
+            if (ncs < (this.z || 3)) {
+                if (final)
+                    err(5);
+                this.c.push(chunk);
+                this.l = ncs;
+                return;
+            }
+            if (this.l) {
+                this.c.push(chunk);
+                chunk = cct(this.c, ncs);
+                this.c = [];
+                this.l = 0;
+            }
+            if (!this.z && ncs < (this.z = (chunk[this.s.b] & 2) ? 4 : 3 + ((chunk[this.s.b] >> 3) | (chunk[this.s.b + 1] << 5) | (chunk[this.s.b + 2] << 13)))) {
+                if (final)
+                    err(5);
+                this.c.push(chunk);
+                this.l = ncs;
+                return;
+            }
+            else
+                this.z = 0;
+            for (;;) {
+                var blk = rzb(chunk, this.s);
+                if (!blk) {
+                    if (final)
+                        err(5);
+                    var adc = chunk.subarray(this.s.b);
+                    this.s.b = 0;
+                    this.c.push(adc), this.l += adc.length;
+                    return;
+                }
+                else {
+                    this.ondata(blk, false);
+                    cpw(this.s.w, 0, blk.length);
+                    this.s.w.set(blk, this.s.w.length - blk.length);
+                }
+                if (this.s.l) {
+                    var rest = chunk.subarray(this.s.b);
+                    this.s = this.s.c * 4;
+                    this.push(rest, final);
+                    return;
+                }
+            }
+        }
+        else if (final)
+            err(5);
+    };
+    return Decompress;
+}());
+exports.Decompress = Decompress;
+
+globalThis.fzstd = exports;
+})();
+
+;
+// DeepSeek Harness. Read the logical transcript only, never the model stream,
+// tool results or subagent logs. ZIP dispatch passes the root JSONL as a Blob.
+(() => {
+  'use strict';
+  const MAX_LINE = 8 * 1024 ** 2;
+  const MAX_EXPANDED = 512 * 1024 ** 2;
+  const string = v => typeof v === 'string' ? v : '';
+  const time = v => Number.isSafeInteger(v) && v > 0 && v <= 8640000000000000 ? v : 0;
+  const header = v => v?.type === 'session' && typeof v.id === 'string' &&
+    (Number.isInteger(v.version) || typeof v.createdAt === 'number');
+  const content = blocks => Array.isArray(blocks) ? blocks.filter(b =>
+    b?.type === 'text' && !b.hidden && b.visibility !== 'hidden' && string(b.text).trim()
+  ).map(b => b.text).join('\n\n') : '';
+
+  async function parse(blob, path = '', onProgress, maxWeight = Infinity) {
+    const compressed = /\.zst(?:d)?$/i.test(path);
+    const named = /(?:^|[\\/])session(?:\.v\d+)?\.jsonl(?:\.zst(?:d)?)?$/i.test(path);
+    if (!compressed && !named) {
+      // Allow renamed exports without processing large non-DSH logs twice.
+      const first = (await blob.slice(0, 65536).text()).trimStart().split('\n', 1)[0];
+      try { if (!header(JSON.parse(first))) return null; } catch { return null; }
+    }
+    const messages = [];
+    let id = '', cwd = '', title = '', start = 0, end = 0;
+    let detected = false, subagent = false, weight = 0;
+    let badLines = 0, skippedLines = 0, line = 0;
+    function accept(row) {
+      if (header(row)) {
+        if (detected && id && id !== row.id) throw new Error('DSH 日志中混有不同会话');
+        detected = true;
+        subagent ||= row.origin === 'subagent';
+        id = row.id.slice(0, 1024);
+        cwd = string(row.cwd).slice(0, 8192);
+        start = time(row.createdAt);
+        return;
+      }
+      if (subagent || row.hidden || row.visibility === 'hidden') return;
+      if (row.type === 'session/title') {
+        title = string(row.data?.title).slice(0, 512);
+        return;
+      }
+      if (row.surfaceOp !== 'append') return;
+      let role, blocks;
+      if (row.type === 'user/message' && row.data?.source?.kind === 'user') {
+        role = 'user';
+        blocks = row.data.content;
+      } else if (row.type === 'assistant/message' && !row.data?.message?.hidden) {
+        role = 'assistant';
+        blocks = row.data?.message?.content;
+      } else return;
+      if (!Array.isArray(blocks)) return;
+      detected = true;
+      const text = content(blocks);
+      if (!text) return;
+      weight += text.length + 60;
+      if (weight > maxWeight) {
+        const error = new RangeError('DSH 会话超过本页文本容量');
+        error.code = 'TEXT_LIMIT';
+        throw error;
+      }
+      const stamp = time(row.time);
+      if (stamp && (!start || stamp < start)) start = stamp;
+      end = Math.max(end, stamp);
+      messages.push({role, text, time:stamp, line});
+    }
+    const decoder = new TextDecoder('utf-8', {fatal:true});
+    let pending = new Uint8Array(8192), size = 0, expanded = 0;
+    function flush() {
+      ++line;
+      if (size > MAX_LINE) skippedLines++;
+      else if (size) {
+        let row;
+        try {
+          const raw = decoder.decode(pending.subarray(0, size));
+          if (raw.trim()) {
+            row = JSON.parse(raw);
+            if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error();
+          }
+        } catch { badLines++; row = null; }
+        if (row) accept(row);
+      }
+      size = 0;
+    }
+    function consume(bytes) {
+      expanded += bytes.length;
+      if (compressed && expanded > MAX_EXPANDED) throw new RangeError('DSH 解压后超过 512 MiB');
+      for (let pos = 0; pos < bytes.length;) {
+        const next = bytes.indexOf(10, pos);
+        const stop = next < 0 ? bytes.length : next;
+        const total = size + stop - pos;
+        if (total <= MAX_LINE) {
+          if (total > pending.length) {
+            const grown = new Uint8Array(Math.min(MAX_LINE, Math.max(total, pending.length * 2)));
+            grown.set(pending);
+            pending = grown;
+          }
+          pending.set(bytes.subarray(pos, stop), size);
+        }
+        size = total;
+        if (next >= 0) flush();
+        pos = stop + 1;
+      }
+    }
+    const unpack = compressed ? new globalThis.fzstd.Decompress(consume) : null;
+    const reader = blob.stream().getReader();
+    let read = 0;
+    try {
+      for (;;) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        if (!unpack) consume(value);
+        else {
+          // Bound recursive transitions when a chunk contains many tiny frames.
+          for (let i = 0; i < value.length; i += 4096) unpack.push(value.subarray(i, i+4096), false);
+        }
+        read += value.length;
+        onProgress?.(read);
+      }
+      if (unpack) {
+        if (!read) throw new Error('DSH 压缩日志为空');
+        try {
+          unpack.push(new Uint8Array(), true);
+          if (typeof unpack.s === 'number' && unpack.s > 0) badLines++;
+        } catch (e) {
+          // A torn final frame does not erase complete lines from earlier frames.
+          if (e.code !== 5 || !detected) throw e;
+          badLines++;
+          size = 0;
+        }
+      }
+      if (size) flush();
+    } catch (e) {
+      try { await reader.cancel(); } catch {}
+      throw e;
+    } finally { reader.releaseLock(); }
+    if (!detected) return null;
+    if (subagent || !messages.length) return {session:null, badLines, skippedLines};
+    const first = messages.find(m => m.role === 'user') || messages[0];
+    const chars = Array.from((title.trim() || first.text.trim().slice(0, 512)).replace(/\s+/g, ' '));
+    title = chars.slice(0, 48).join('') + (chars.length > 48 ? '…' : '');
+    const session = {id, cwd, source:'DSH', title, start, end:end || start, messages};
+    return {session, badLines, skippedLines};
+  }
+  globalThis.DSH = {parse};
+})();
+
+;
+// Gemini CLI session files and Google Takeout's Gemini Apps activity export.
+// Parsing must also work in a Web Worker without a DOM or network access.
+(() => {
+  'use strict';
+  const MiB = 1024 * 1024;
+  const str = v => typeof v === 'string' ? v : '';
+  const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const list = v => Array.isArray(v) ? v : v == null ? [] : [v];
+  const weight = m => m?.text ? m.text.length + 60 : 0;
+
+  function check(n, limit) {
+    if (n <= limit) return;
+    const err = new RangeError('Gemini 对话超出当前文本容量');
+    err.code = 'TEXT_LIMIT';
+    throw err;
+  }
+  function stamp(value) {
+    let n = typeof value === 'number' || /^\d{10,13}$/.test(str(value))
+      ? Number(value) : Date.parse(str(value));
+    if (n > 0 && n < 1e11 && !isNaN(Number(value))) n *= 1000;
+    return n > 0 && n <= 8640000000000000 ? Math.floor(n) : 0;
+  }
+  function session(id, cwd, messages, meta = {}) {
+    const first = messages.find(m => m.role === 'user') || messages[0];
+    const title = str(meta.summary).trim() || first.text;
+    const chars = Array.from(title.trim().slice(0, 512).replace(/\s+/g, ' '));
+    let start = stamp(meta.startTime), end = stamp(meta.lastUpdated);
+    for (const {time} of messages) {
+      if (!time) continue;
+      if (!start || time < start) start = time;
+      if (time > end) end = time;
+    }
+    return {source:'Gemini', id, cwd, messages, start:start || end, end:end || start,
+      title:chars.slice(0, 48).join('') + (chars.length > 48 ? '…' : '')};
+  }
+
+  // Only extract text. Do not insert markup in a document or resolve linked assets.
+  function plain(html) {
+    const entities = {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',ndash:'–',mdash:'—',hellip:'…'};
+    return str(html).replace(/<!--[\s\S]*?-->/g,'')
+      .replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'')
+      .replace(/<br\b[^>]*>|<\/(?:p|div|h[1-6]|li|tr|blockquote|pre)\s*>/gi,'\n')
+      .replace(/<li\b[^>]*>/gi,'- ').replace(/<\/t[dh]>/gi,'\t')
+      .replace(/<\/?[a-z][^<>]*>/gi,'')
+      .replace(/&(#\d{1,8}|#x[0-9a-f]{1,6}|[a-z]+);/gi,(raw,key) => {
+        if (key[0] !== '#') return Object.hasOwn(entities,key) ? entities[key] : raw;
+        const n = /^#x/i.test(key) ? parseInt(key.slice(2),16) : Number(key.slice(1));
+        return n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : raw;
+      }).replace(/\n{3,}/g,'\n\n').trim();
+  }
+  function parts(content) {
+    return list(content).map(p => {
+      if (typeof p === 'string') return p;
+      if (!object(p) || p.thought || p.hidden || p.functionResponse || p.functionCall ||
+          p.inlineData || p.type && p.type !== 'text') return '';
+      return str(p.text);
+    }).join('');
+  }
+  function interaction(value) {
+    if (typeof value === 'string' && /^[\s]*[{\[]/.test(value)) {
+      try { value = JSON.parse(value); } catch { return ''; }
+    }
+    if (object(value)) value = value.text ?? value.parts ?? value.content?.parts ?? value.content;
+    return parts(value).trim();
+  }
+  function threadId(row) {
+    const explicit = str(row.conversationId) || str(row.threadId);
+    if (explicit) return explicit;
+    const urls = [row.titleUrl, ...list(row.details).map(d => d?.url)];
+    for (const url of urls) {
+      const m = /^https:\/\/gemini\.google\.com\/(?:u\/\d+\/)?app\/(?:c\/)?([\w-]+)\/?(?:[?#]|$)/i.exec(str(url));
+      if (m && !/^(?:new|c|activity|settings)$/i.test(m[1])) return m[1];
+    }
+    return '';
+  }
+  function takeout(rows, limit) {
+    const groups = new Map();
+    let used = 0, recognized = false, missing = 0;
+    const marker = /^(?:Google\s*)?Gemini(?:\s*(?:Apps?(?: Activity)?|应用(?:活动记录)?|應用(?:程式)?(?:活動記錄)?))?$/i;
+    const prefix = /^(?:Prompted\b|(?:已|你|您)?(?:输入了?|輸入了?|发出(?:了)?|傳送了?|提交了?)?提示(?:词|詞|语|詞內容|了)?|(?:已|你|您)?(?:提问|提問|询问|詢問|问|問)(?:了)?)(?:\s*[:：]\s*|\s+|(?=[“「]))/i;
+    for (let i = 0; i < rows.length; ++i) {
+      const row = rows[i];
+      // Full Takeout archives can also contain searches, maps and other personal activity.
+      if (!object(row) || ![row.header, ...list(row.products)].some(x => marker.test(str(x).trim()))) continue;
+      recognized = true;
+      const details = list(row.details);
+      const field = re => {
+        const d = details.find(item => re.test(str(item?.name).trim()));
+        return interaction(d?.value ?? d?.text ?? d?.content);
+      };
+      const title = str(row.title).trim();
+      const prompt = field(/^(?:Request|Prompt|请求|請求|提示词|提示詞)$/i) ||
+        (prefix.test(title) ? title.replace(prefix,'').trim() : '');
+      const answer = list(row.safeHtmlItem).map(item => plain(item?.html ?? item)).filter(Boolean).join('\n') ||
+        field(/^(?:Response|Answer|答复|回覆|回复|响应|回應)$/i);
+      const turns = list(row.userInteractions).map(x => [interaction(x?.request),interaction(x?.response)])
+        .filter(([q,a]) => q || a);
+      if (!turns.length) {
+        if (!prompt && !answer) continue;
+        turns.push([prompt || title,answer]);
+      } else if (turns.length === 1) {
+        turns[0][0] ||= prompt;
+        turns[0][1] ||= answer;
+      }
+      const id = threadId(row);
+      // Without an explicit thread identity, keep each activity separate.
+      const key = id || i;
+      if (!groups.has(key)) groups.set(key, {id,messages:[]});
+      const time = stamp(row.time);
+      for (const [question,reply] of turns) {
+        if (question && !reply) missing++;
+        for (const [role,text] of [['user',question],['assistant',reply]]) {
+          if (!text) continue;
+          const m = {role,text,time,line:i+1};
+          check(used += weight(m),limit);
+          groups.get(key).messages.push(m);
+        }
+      }
+    }
+    if (!recognized) return null;
+    const sessions = [];
+    for (const {id,messages} of groups.values()) {
+      messages.sort((a,b) => (a.time || Infinity) - (b.time || Infinity));
+      sessions.push(session(id,'',messages));
+    }
+    const result = {sessions,badLines:0,skippedLines:0};
+    if (missing) result.note = `Gemini 导出中有 ${missing} 条记录只有提示词，未找到对应回复。`;
+    else if (!sessions.length) result.note = 'Gemini 活动中没有可识别的问答。';
+    return result;
+  }
+
+  // Replay the CLI's append-only log, replacing rewritten IDs in place.
+  // Only keep display text and ordering anchors, never raw tool results.
+  function cli(path, limit) {
+    const meta = {}, records = new Map();
+    let used = 0, recognized = false;
+    function put(id, rec) {
+      used += weight(rec) - weight(records.get(id));
+      check(used,limit);
+      records.set(id,rec);
+    }
+    function remove(id) {
+      used -= weight(records.get(id));
+      records.delete(id);
+    }
+    function message(m, line) {
+      if (!object(m) || !['user','gemini','info','error','warning'].includes(m.type)) return;
+      if (m.type === 'gemini') recognized = true;
+      const id = str(m.id) || Symbol();
+      if (m.hidden || !['user','gemini'].includes(m.type)) { put(id,null); return; }
+      const role = m.type === 'user' ? 'user' : 'assistant';
+      const display = parts(m.displayContent);
+      const text = display.trim() ? display : parts(m.content);
+      put(id,{role,time:stamp(m.timestamp),text,line,display:!!display.trim()});
+    }
+    function process(record,line,document=false) {
+      const data = object(record.$set) ? record.$set : record;
+      if (str(data.sessionId) && str(data.projectHash)) recognized = true;
+      if (data.sessionId || record.$set || Array.isArray(data.messages)) {
+        for (const k of ['sessionId','projectHash','startTime','lastUpdated','summary','cwd','kind']) {
+          if (typeof data[k] === 'string') meta[k] = data[k];
+        }
+        if (Array.isArray(data.messages)) {
+          if (record.$set) { records.clear(); used = 0; }
+          data.messages.forEach((m,i) => message(m,document ? i+1 : line));
+        }
+      } else if (typeof record.$rewindTo === 'string') {
+        let drop = !records.has(record.$rewindTo);
+        for (const id of records.keys()) {
+          if (id === record.$rewindTo) drop = true;
+          if (drop) remove(id);
+        }
+      } else if (object(record.$patch)) {
+        const p = record.$patch;
+        for (const change of [p,...list(p.updates)]) {
+          const prev = records.get(change?.id);
+          if (prev && !prev.display && change.content !== undefined) {
+            put(change.id,{...prev,text:parts(change.content),line});
+          }
+        }
+        for (const id of list(p.removeIds)) remove(id);
+        for (const id of list(p.orderIds)) {
+          if (!records.has(id)) continue;
+          const rec = records.get(id);
+          records.delete(id); records.set(id,rec);
+        }
+      } else {
+        message(record,line);
+      }
+    }
+    function finish(badLines=0,skippedLines=0) {
+      if (!recognized) return null;
+      const result = {sessions:[],badLines,skippedLines};
+      if (meta.kind === 'subagent') return result;
+      const messages = [];
+      for (const rec of records.values()) {
+        if (!rec || !rec.text.trim()) continue;
+        const {role,text,time,line} = rec;
+        if (role === 'user' && /^\s*<(?:session_context|hook_context)>/.test(text)) continue;
+        messages.push({role,text,time,line});
+      }
+      const project = path.replace(/\\/g,'/').match(/(?:^|\/)([^/]+)\/chats\/[^/]+$/i)?.[1];
+      if (messages.length) result.sessions.push(session(meta.sessionId || '',meta.cwd || project || meta.projectHash || '',messages,meta));
+      return result;
+    }
+    return {process,finish};
+  }
+
+  async function jsonLines(blob,path,onProgress,limit) {
+    const log = cli(path,limit);
+    const decoder = new TextDecoder('utf-8',{fatal:true});
+    let bad = 0, skipped = 0, line = 0, read = 0, last = 0, length = 0, chunks = [];
+    const add = chunk => {
+      length += chunk.length;
+      if (length > 8*MiB) chunks = [];
+      else if (chunk.length) chunks.push(chunk);
+    };
+    function flush() {
+      line++;
+      if (length > 8*MiB) skipped++;
+      else if (length) {
+        let data = chunks[0];
+        if (chunks.length > 1) {
+          data = new Uint8Array(length);
+          let offset = 0;
+          for (const chunk of chunks) { data.set(chunk,offset); offset += chunk.length; }
+        }
+        let row;
+        try {
+          const s = decoder.decode(data);
+          if (s.trim()) { row = JSON.parse(s); if (!object(row)) bad++; }
+        } catch { bad++; }
+        if (object(row)) log.process(row,line);
+      }
+      length = 0; chunks = [];
+    }
+    const stream = blob.stream().getReader();
+    try {
+      while (true) {
+        const {done,value} = await stream.read();
+        if (done) break;
+        let start = 0;
+        while (start < value.length) {
+          const lf = value.indexOf(10,start);
+          if (lf < 0) { add(value.subarray(start)); break; }
+          add(value.subarray(start,lf)); flush(); start = lf+1;
+        }
+        read += value.length;
+        if (read-last >= MiB/2) { onProgress?.(read); last = read; }
+      }
+      if (length) flush();
+      if (last !== read) onProgress?.(read);
+      return log.finish(bad,skipped);
+    } catch (error) {
+      try { await stream.cancel(); } catch {}
+      throw error;
+    } finally { stream.releaseLock(); }
+  }
+
+  async function parse(blob,path='',onProgress,maxWeight=Infinity) {
+    if (/\.(?:jsonl|ndjson)$/i.test(path)) {
+      const sample = await blob.slice(0,65536).text();
+      if (!/"(?:projectHash|\$set|\$patch|\$rewindTo)"\s*:|"type"\s*:\s*"gemini"/.test(sample) &&
+          !/(?:^|[\\/])(?:\.gemini[\\/]|session-[^\\/]+$)/i.test(path)) return null;
+      return jsonLines(blob,path,onProgress,maxWeight);
+    }
+    if (blob.size > 128*MiB) {
+      const sample = await blob.slice(0,65536).text();
+      if (!/"(?:projectHash|header|products)"\s*:/.test(sample) || !/gemini|projectHash/i.test(sample)) return null;
+      return {sessions:[],badLines:0,skippedLines:0,note:'Gemini JSON 超过 128 MiB，请分批导出。'};
+    }
+    let doc;
+    try { doc = JSON.parse(await blob.text()); }
+    catch (e) { if (e instanceof SyntaxError) return null; throw e; }
+    if (Array.isArray(doc)) {
+      const result = takeout(doc,maxWeight);
+      if (result) onProgress?.(blob.size);
+      return result;
+    }
+    if (!object(doc) || !Array.isArray(doc.messages) ||
+        !(str(doc.projectHash) && str(doc.sessionId) || doc.messages.some(m => m?.type === 'gemini'))) return null;
+    const log = cli(path,maxWeight);
+    log.process(doc,1,true);
+    onProgress?.(blob.size);
+    return log.finish();
+  }
+  globalThis.Gemini = {parse};
+})();
+
+;
+// Meta Muse text exports, explicitly identified JSON conversations and Muse Code.
+// No desktop caches or account information are accessed.
+(() => {
+  'use strict';
+  const MiB=1024**2;
+  const str=x=>typeof x==='string'?x:'';
+  const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+  const brand=/^(?:meta[ _-]?)?muse(?:[ _-]?(?:ai|code))?$/i;
+  const header=/^Conversation with (?:Meta )?Muse(?: AI)?\s*$/i;
+  const marker=/^(?:\[(\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:?\d\d)?)\][ \t]*)?([^:：\r\n]{1,64})[:：][ \t]?/;
+  function role(label){
+    const name=str(label).trim();
+    if(/^(?:you|user|human|用户|我|你|您)$/i.test(name))return 'user';
+    if(brand.test(name)||/^(?:assistant|ai|助手|bot)$/i.test(name))return 'assistant';
+    if(/^(?:system|developer|tool|function|analysis|reasoning|thinking|internal|系统|工具)$/i.test(name))return '';
+    return 'unknown';
+  }
+  const hidden=x=>x?.hidden||x?.is_hidden||x?.visibility==='hidden'||
+    /^(?:analysis|reasoning|thinking|tool|system|tool_result|tool_use|internal)$/i.test(x?.type||'')||
+    /^(?:analysis|reasoning|thinking|internal)$/i.test(x?.phase||x?.channel||'');
+  function stamp(x){
+    let t=0;
+    if(typeof x==='number'||/^\d{10,16}$/.test(str(x))){
+      t=Number(x);
+      if(t>=1e15)t/=1000;
+      else if(t<1e11)t*=1000;
+    }else if(typeof x==='string'){
+      const s=x.replace(/^(\d{4}-\d\d-\d\d) /,'$1T');
+      t=Date.parse(/^\d{4}-\d\d-\d\dT\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(s)?s+'Z':s);
+    }
+    return t>0&&t<=8640000000000000?Math.floor(t):0;
+  }
+  function content(value){
+    const parts=Array.isArray(value)?value:[value];
+    return parts.map(x=>{
+      if(typeof x==='string')return x;
+      if(!object(x)||hidden(x)||!['text','input_text','output_text'].includes(x.type||x.kind||'text'))return '';
+      return str(x.text);
+    }).filter(Boolean).join('\n');
+  }
+  function label(m){
+    return str(m?.role)||str(m?.sender_name)||str(m?.sender)||str(m?.author?.role)||
+      str(m?.sender?.name)||str(m?.author?.name)||str(m?.author);
+  }
+  function thread(id='',title='',cwd=''){
+    return {source:'Muse',id:str(id).slice(0,1024),title:str(title).slice(0,512),
+      cwd:str(cwd).slice(0,8192),messages:[],start:0,end:0};
+  }
+  async function parse(blob,path='',onProgress,maxWeight=Infinity){
+    const file=path.split(/[\\/]/).pop();
+    if(/(?:^|[\\/])(?:subagents?|approval-review)(?:[\\/]|$)/i.test(path))return null;
+    const txt=/\.txt$/i.test(file),json=/\.json$/i.test(file);
+    const named=/^(?:conversation with (?:meta )?muse|(?:meta[ _-])?muse)(?:[ ._-]|$)/i.test(file);
+    const result={sessions:[],badLines:0,skippedLines:0};
+    let used=0,unknown=false,detected=false;
+    function check(n){
+      if(used+n>maxWeight)throw Object.assign(new RangeError('Muse 文本超过本页容量'),{code:'TEXT_LIMIT'});
+    }
+    function add(s,r,text,time,line){
+      if(!r||!text.trim())return;
+      check(text.length+60);
+      used+=text.length+60;
+      if(r==='unknown')unknown=true;
+      if(time){
+        s.start=s.start?Math.min(s.start,time):time;
+        s.end=Math.max(s.end,time);
+      }
+      s.messages.push({role:r,text,time,line});
+    }
+    function save(s){
+      if(!s.messages.length)return;
+      const first=s.messages.find(m=>m.role==='user')||s.messages[0];
+      const title=(s.title.trim()||first.text.trim().slice(0,512)).replace(/\s+/g,' ');
+      const chars=Array.from(title);
+      s.title=chars.slice(0,48).join('')+(chars.length>48?'…':'');
+      result.sessions.push(s);
+    }
+    if(json){
+      if(blob.size>64*MiB)return named?{...result,note:'Muse JSON 超过 64 MiB，请分批导出。'}:null;
+      let root;
+      try{root=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await blob.arrayBuffer()))}
+      catch{return named?{...result,badLines:1}:null}
+      onProgress?.(blob.size);
+      const branded=x=>[x?.source,x?.provider,x?.app,x?.product,x?.platform].some(v=>brand.test(str(v)));
+      const parentBrand=branded(root);
+      const rows=Array.isArray(root)?root:root?.conversations||root?.chats||[root];
+      if(!Array.isArray(rows))return null;
+      const groups=Array.isArray(root)&&!rows.some(x=>Array.isArray(x?.messages))?[{messages:root}]:rows;
+      for(const group of groups){
+        const records=group?.messages;
+        if(!Array.isArray(records)||hidden(group))continue;
+        if(!parentBrand&&!branded(group)&&!named&&!records.some(m=>brand.test(label(m))))continue;
+        if([root,group].some(x=>/^(?:codex|claude(?: code)?|gemini|dsh)$/i.test(str(x?.source))))continue;
+        detected=true;
+        const s=thread(group.id||group.conversation_id||group.sessionId,group.title||group.name,group.cwd);
+        records.forEach((m,i)=>{
+          if(!object(m)||hidden(m))return;
+          const r=role(label(m));
+          const time=stamp(m.timestamp_ms??m.timestamp??m.time??m.created_at??m.createdAt);
+          add(s,r,content(m.content??m.text??m.body??m.message),time,i+1);
+        });
+        if(s.messages.every(m=>m.time))s.messages.sort((a,b)=>a.time-b.time);
+        save(s);
+      }
+    }else{
+      const sniff=await blob.slice(0,131072).text();
+      const first=sniff.trimStart().split(/\r?\n/,1)[0];
+      const official=header.test(first);
+      const dated=/^\[\d{4}-\d\d-\d\d[ T]\d\d:\d\d:/m.test(sniff);
+      if(txt){
+        if(!official&&!/^conversation with (?:meta )?muse(?:[ ._-]|$)/i.test(file)&&
+           !/^(?:\[[^\]\n]{1,40}\][ \t]*)?(?:Meta )?Muse(?: AI)?[：:]/im.test(sniff))return null;
+        detected=true;
+      }else if(!/^session\.jsonl$/i.test(file)&&
+               !/"payload_type"\s*:\s*"(?:runtime\.session|session\.name\.changed)/.test(sniff))return null;
+      const conversations=new Map(),s=thread();
+      let block=null;
+      function flush(){
+        if(block){
+          const text=block.parts.join('\n').replace(/\n+$/g,'');
+          add(s,block.role,text,block.time,block.line);
+        }
+        block=null;
+      }
+      function acceptText(text,line){
+        if(!block&&(!text.trim()||header.test(text.trim())))return;
+        const match=marker.exec(text);
+        // In timestamped exports labels such as "You:" inside code or quotes are content.
+        if(match&&(match[1]||(!dated&&role(match[2])!=='unknown'))){
+          flush();
+          block={role:role(match[2]),time:stamp(match[1]),parts:[],size:0,line};
+          text=text.slice(match[0].length);
+        }
+        if(!block)block={role:'unknown',time:0,parts:[],size:0,line};
+        if(!block.role)return;
+        block.size+=text.length+(block.parts.length?1:0);
+        check(block.size+60);
+        block.parts.push(text);
+      }
+      function acceptCode(text,line){
+        if(!text.trim())return;
+        let row;
+        try{row=JSON.parse(text)}catch{result.badLines++;return}
+        if(!object(row)){result.badLines++;return}
+        const {payload_type:type,payload:p,stream}=row;
+        if(stream?.kind!=='session'||!str(stream.id)||hidden(row)||!object(p)||hidden(p))return;
+        if(!['runtime.session.metadata','runtime.session.route_facts','session.name.changed','runtime.session'].includes(type))return;
+        detected=true;
+        if(!conversations.has(stream.id))conversations.set(stream.id,thread(stream.id));
+        const t=conversations.get(stream.id);
+        if(type==='runtime.session.metadata')t.cwd=str(p.record?.workspace_root).slice(0,8192)||t.cwd;
+        if(type==='runtime.session.route_facts')t.cwd||=str(p.record?.cwd).slice(0,8192);
+        if(type==='session.name.changed')t.title=str(p.new_name).slice(0,512);
+        if(type!=='runtime.session'||p.kind!=='run'||hidden(p.event))return;
+        const e=p.event;
+        const time=stamp(row.recorded_at);
+        if(e?.kind==='started')add(t,'user',content(e.prompt),time,line);
+        if(e?.kind==='assistant_message_committed')add(t,'assistant',content(e.text),time,line);
+      }
+      const dec=new TextDecoder('utf-8',{fatal:true});
+      const reader=blob.stream().getReader();
+      let read=0,line=0,length=0,parts=[];
+      function consume(data){
+        length+=data.length;
+        if(length>8*MiB)parts.length=0;
+        else if(data.length)parts.push(data);
+      }
+      function finishLine(){
+        ++line;
+        if(length>8*MiB)result.skippedLines++;
+        else{
+          let bytes=parts[0];
+          if(parts.length>1){
+            bytes=new Uint8Array(length);
+            let offset=0;
+            for(const part of parts){bytes.set(part,offset);offset+=part.length}
+          }
+          let text;
+          try{text=dec.decode(bytes).replace(/\r$/,'')}catch{result.badLines++}
+          if(text!==undefined)(txt?acceptText:acceptCode)(text,line);
+        }
+        length=0;parts=[];
+      }
+      try{
+        for(;;){
+          const {done,value}=await reader.read();
+          if(done)break;
+          for(let offset=0;offset<value.length;){
+            const lf=value.indexOf(10,offset);
+            if(lf===-1){consume(value.subarray(offset));break}
+            consume(value.subarray(offset,lf));
+            finishLine();
+            offset=lf+1;
+          }
+          read+=value.length;
+          onProgress?.(read);
+        }
+        if(length)finishLine();
+      }catch(error){
+        try{await reader.cancel()}catch{}
+        throw error;
+      }finally{reader.releaseLock()}
+      if(txt){flush();save(s)}
+      else for(const t of conversations.values())save(t);
+    }
+    if(!detected)return null;
+    if(unknown)result.note='部分发言人无法识别，已按原文保留，请核对。';
+    return result;
+  }
+  globalThis.Muse={parse};
+})();
+
+;
+// Read a bounded subset of export ZIPs. Never extract entries to the filesystem.
+(() => {
+  'use strict';
+  const MiB=1024*1024;
+  const bytes=async (file,start,end)=>new Uint8Array(await file.slice(start,end).arrayBuffer());
+  const view=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
+  const crcTable=Uint32Array.from({length:256},(_,value)=>{
+    for(let bit=0;bit<8;bit++)value=(value>>>1)^((value&1)?0xedb88320:0);
+    return value>>>0;
+  });
+  function reject(note){
+    throw Object.assign(new Error(note),{code:'ARCHIVE',note});
+  }
+  function validate(ok){
+    if(!ok)reject('ZIP 目录或数据不完整，请重新导出或先在本机解压。');
+  }
+  function excluded(name,selected=false){
+    // A user-selected root may itself be called workspace or files.
+    const relative=selected?name.replace(/^(?:workspace|files)\//i,''):name;
+    if(/^[\\/]|^[A-Za-z]:|[\\\0]|(?:^|\/)(?:\.{1,2}|__MACOSX|subagents?|approval-review|mail|workspace|files|media|attachments|node_modules|\.git)\//i.test(relative))return true;
+    if(/(?:^|\/)manifest\.json$/i.test(name))return true;
+    const folder=/(?:^|\/)(?:My Activity|我的活动(?:记录)?|我的活動(?:記錄)?)\/([^/]+)\//i.exec(name);
+    return !!folder&&!/gemini/i.test(folder[1]);
+  }
+  function allowed(name){
+    if(excluded(name))return false;
+    const base=name.split('/').pop();
+    if(/^session(?:\.v\d+)?\.jsonl(?:\.zst[d]?)?$/i.test(base))return true;
+    if(/^(?:My[ _-]?Activity|我的活动(?:记录)?|我的活動(?:記錄)?|session-[\w.-]+)\.jsonl?$/i.test(base))return true;
+    if(/^(?:conversation with (?:meta )?muse|(?:meta[ _-])?muse(?=[ ._-])).*\.(?:txt|json)$/i.test(base))return true;
+    if(/(?:^|\/)(?:gemini(?: apps)?|gemini 应用|muse(?: ai)?|meta muse)\//i.test(name)&&/\.json$/i.test(base))return true;
+    return false;
+  }
+  async function directory(file){
+    const tail=await bytes(file,Math.max(0,file.size-65557),file.size);
+    const info=view(tail);
+    let pos=tail.length-22;
+    while(pos>=0 && !(info.getUint32(pos,true)===0x06054b50 && info.getUint16(pos+20,true)+pos+22===tail.length))pos--;
+    validate(pos>=0);
+    const length=info.getUint32(pos+12,true),start=info.getUint32(pos+16,true),count=info.getUint16(pos+10,true);
+    if(info.getUint32(pos+4,true)||count===65535||length>12*MiB||start===0xffffffff||count>40000)
+      reject('此 ZIP 太大或分卷了，请先解压再选会话文件。');
+    validate(start+length<=file.size-tail.length+pos && count===info.getUint16(pos+8,true));
+    const entries=[],buf=await bytes(file,start,start+length),cd=view(buf),dec=new TextDecoder();
+    let off=0,total=0;
+    for(let i=0;i<count;i++){
+      validate(off+46<=length && cd.getUint32(off,true)===0x02014b50);
+      const flags=cd.getUint16(off+8,true),method=cd.getUint16(off+10,true);
+      const crc=cd.getUint32(off+16,true),compressed=cd.getUint32(off+20,true),size=cd.getUint32(off+24,true);
+      const n=cd.getUint16(off+28,true),extra=cd.getUint16(off+30,true)+cd.getUint16(off+32,true),local=cd.getUint32(off+42,true);
+      const raw=buf.subarray(off+46,off+46+n);
+      off+=46+n+extra;
+      validate(off<=length);
+      if(n>2048||!size)continue;
+      const name=dec.decode(raw);
+      if(!allowed(name))continue;
+      if(flags&1 || ![0,8].includes(method))reject('此 ZIP 已加密或使用了不支持的压缩方式，请先在本机解压。');
+      if(size>128*MiB||compressed>144*MiB||(total+=size)>256*MiB||entries.length>=1000)
+        reject('会话文件超过 ZIP 读取上限，请解压后分批导入。');
+      validate(local+30<=start);
+      entries.push({name,local,method,compressed,size,crc,raw,start});
+    }
+    if(!entries.length)reject('没有找到支持的会话文件。请确认导出类型，或先解压后选择具体日志。Gemini 活动请导出为 JSON。');
+    return entries;
+  }
+  async function extract(file,e){
+    const head=view(await bytes(file,e.local,e.local+30));
+    validate(head.getUint32(0,true)===0x04034b50 && !(head.getUint16(6,true)&1) && head.getUint16(8,true)===e.method);
+    const n=head.getUint16(26,true);
+    const payload=e.local+30+n+head.getUint16(28,true);
+    validate(n===e.raw.length && payload+e.compressed<=e.start);
+    const raw=await bytes(file,e.local+30,e.local+30+n);
+    validate(raw.every((v,i)=>v===e.raw[i]));
+    const data=file.slice(payload,payload+e.compressed);
+    let crc=-1,total=0;
+    const parts=[];
+    try{
+      const stream=e.method===8?data.stream().pipeThrough(new DecompressionStream('deflate-raw')):data.stream();
+      const reader=stream.getReader();
+      try{
+        while(true){
+          const {done,value}=await reader.read();
+          if(done)break;
+          total+=value.length;
+          if(total>e.size){await reader.cancel();validate(false)}
+          for(let i=0;i<value.length;i++)crc=(crc>>>8)^crcTable[(crc^value[i])&255];
+          parts.push(value);
+        }
+      }finally{reader.releaseLock()}
+    }catch{reject('ZIP 解压失败，请在本机解压后重试。')}
+    validate(total===e.size && ((crc^-1)>>>0)===e.crc);
+    return new Blob(parts);
+  }
+  globalThis.Unpack={directory,extract,allowed,excluded};
+})();
+
+;
+(() => {
+  'use strict';
+  const MiB=1024*1024;
+  function weight(s){return s.messages.reduce((n,m)=>n+m.text.length+60,0)}
+  function limit(){throw Object.assign(new RangeError('Text budget'),{code:'TEXT_LIMIT'})}
+  async function parse(blob,path,progress,remaining){
+    if(/(?:^|[\\/])(?:subagents?|approval-review)(?:[\\/]|$)/i.test(path))return null;
+    if(/\.zstd?$/i.test(path))return DSH.parse(blob,path,progress,remaining);
+    if(/\.txt$/i.test(path))return Muse.parse(blob,path,progress,remaining);
+    const isJson=/\.json$/i.test(path);
+    if(isJson && blob.size>128*MiB)return {sessions:[],note:'单个 JSON 超过 128 MiB，请分批导出。'};
+    const head=await blob.slice(0,65536).text();
+    if(!isJson && /"type"\s*:\s*"(?:session|user\/message|assistant\/message)"/.test(head)){
+      const log=await DSH.parse(blob,path,progress,remaining);
+      if(log)return log;
+    }
+    const isMuse=/muse/i.test(path)||/"payload_type"\s*:\s*"(?:runtime\.session|session\.name|session_permission)/i.test(head);
+    if(isMuse||(!isJson&&/(?:^|\/)session\.jsonl$/i.test(path))){
+      const log=await Muse.parse(blob,path,progress,remaining);
+      if(log)return log;
+    }
+    if(isJson||/\.gemini[\\/]|session-[^/]*\.jsonl$/i.test(path)||/"(?:projectHash|startTime|\$set|\$rewindTo|\$patch)"|"type"\s*:\s*"gemini"/.test(head)){
+      const log=await Gemini.parse(blob,path,progress,remaining);
+      if(log)return log;
+    }
+    if(isJson)return isMuse?null:Muse.parse(blob,path,progress,remaining);
+    if(/(?:^|[\\/])session(?:\.v\d+)?\.jsonl$/i.test(path)){
+      const log=await DSH.parse(blob,path,progress,remaining);
+      if(log)return log;
+    }
+    return LogParser.parse(blob,path,progress,remaining);
+  }
+  async function read(file,path,progress=()=>{},budget=48000000){
+    const records=[],notes=[];
+    let badLines=0,skippedLines=0,used=0;
+    async function accept(blob,name,showPath,cb){
+      const log=await parse(blob,name,cb,budget-used);
+      if(!log)return;
+      const sessions=log.sessions||(log.session?[log.session]:[]);
+      const fileInfo={path:showPath,badLines:log.badLines||0,skippedLines:log.skippedLines||0,note:log.note||''};
+      badLines+=fileInfo.badLines;
+      skippedLines+=fileInfo.skippedLines;
+      if(log.note&&notes.length<5&&!notes.includes(log.note))notes.push(log.note);
+      for(const session of sessions){
+        if(!session.messages?.length)continue;
+        const size=weight(session);
+        if((used+=size)>budget)limit();
+        records.push({session,weight:size,file:{...fileInfo}});
+      }
+    }
+    if(Unpack.excluded(path.replace(/\\/g,'/'),true)){
+      return {records,weight:0,file:{path,badLines,skippedLines,note:'已跳过附件、辅助目录或其他产品的数据。'}};
+    }
+    if(/\.zip$/i.test(path)){
+      const entries=await Unpack.directory(file);
+      for(const [i,e] of entries.entries()){
+        try{
+          const inner=await Unpack.extract(file,e);
+          await accept(inner,e.name,path+' → '+e.name,()=>{});
+        }catch(err){
+          if(err.code==='TEXT_LIMIT')throw err;
+          if(notes.length<5)notes.push(e.name+' · '+(err.note||'该文件未能读取'));
+        }
+        progress(Math.round(file.size*(i+1)/entries.length));
+      }
+    }else await accept(file,path,path,progress);
+    const note=notes.join(' / ');
+    return {records,weight:used,file:{path,badLines,skippedLines,note}};
+  }
+  globalThis.Intake={read,weight};
+})();
+
+;
 // Never send source lines to the main window. Keep records with displayable text only.
 self.onmessage=async ({data:{files,used}})=>{
   const total=files.reduce((n,x)=>n+x.file.size,0);
@@ -663,20 +2304,15 @@ self.onmessage=async ({data:{files,used}})=>{
     }
     try {
       progress(0);
-      const {session,badLines,skippedLines}=await LogParser.parse(file,path,progress,48000000-used);
-      const weight=session?session.messages.reduce((n,m)=>n+m.text.length+60,0):0;
-      if(used+weight>48000000){
-        postMessage({type:'limit',i});
-        return;
-      }
-      used+=weight;
-      postMessage({type:'file',file:{path,badLines,skippedLines},session,weight});
+      const result=await Intake.read(file,path,progress,48000000-used);
+      used+=result.weight;
+      postMessage({type:'file',...result});
     }catch(e){
       if(e.code==='TEXT_LIMIT'){
         postMessage({type:'limit',i});
         return;
       }
-      postMessage({type:'file',file:{path,error:true,badLines:0,skippedLines:0}});
+      postMessage({type:'file',file:{path,error:true,badLines:0,skippedLines:0,note:e.note||(/\.zstd?$/i.test(path)?'压缩日志无法解码，请改用 DSH 的 /export 导出。':'')}});
     }
     base+=file.size;
   }
@@ -696,8 +2332,8 @@ self.onmessage=async ({data:{files,used}})=>{
     const d = dateOf(ms);
     return d ? day(d) + ' ' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(pad).join(':') : '';
   }
-  const role = message => message.role === 'user' ? '用户' : '助手';
-  const source = s => s.source === 'Claude Code' ? 'Claude Code' : 'Codex';
+  const role = message => message.role === 'user' ? '用户' : message.role === 'unknown' ? '原文（角色未知）' : '助手';
+  const source = s => ['Codex','Claude Code','DSH','Gemini','Muse'].includes(s.source) ? s.source : 'Codex';
 
   // Bound titles by both UTF-16 units (Windows) and bytes (many other filesystems).
   // Keep all original message text, even if the first prompt doubles as a title.
@@ -977,6 +2613,20 @@ function sampleFiles(){
     '我想保留一个让读者写留言的空白区。',
     '可以把背面下半部留白，只在底部印两条浅灰色的引导线。'
   ]);
+const t=Date.UTC(2026,10,16,6);
+  items.push(file('像素画/session.v4.jsonl',[
+    {type:'session',version:4,id:'dsh-demo',createdAt:t,cwd:'D:\\Studio\\pixel'},
+    {type:'user/message',surfaceOp:'append',time:t,data:{source:{kind:'user'},content:[{type:'text',text:'给像素小屋选一组夜景配色'}]}},
+    {type:'assistant/message',surfaceOp:'append',time:t+9000,data:{message:{content:[{type:'text',text:'墙面用深蓝，窗户留一盏琥珀色的小灯。屋顶点上灰蓝色的反光，画出月光照过的边缘。'}]}}}
+  ]));
+  items.push(file('Gemini Apps/MyActivity.json',[[{
+    header:'Gemini Apps',title:'Prompted 为周末骑行规划一条湖边路线',time:new Date(t-86400000).toISOString(),
+    safeHtmlItem:[{html:'<p>从西岸码头出发，经过芦苇滩，最后在东岸咖啡馆休息。</p><p>返程走湖边绿道，避开机动车道。</p>'}]
+  }]]));
+  items.push(file('Muse/Conversation with Muse AI_demo.txt',[
+    'Conversation with Muse AI','','[2026-11-14 06:00:00] You: 写一段给未来自己的留言',
+    '[2026-11-14 06:00:03] Muse AI: 如果你又遇到一个需要很久才能完成的计划，想想阳台上那棵柠檬树。第一颗果子熟的时候，你已经浇了两年水。'
+  ]));
   return items;
 }
 
@@ -1018,7 +2668,7 @@ const stamp=ms=>ms?Library.localDay(ms)+' '+new Date(ms).toTimeString().slice(0,
 const clip=(t,n=60)=>t.length>n?t.slice(0,n)+'…':t;
 const btn=(act,txt,ico='',cls='btn small',index='')=>`<button class="${cls}" data-action="${act}" data-index="${index}">${ico?icon(ico):''}${txt}</button>`;
 const ctl=(act,label,ico,index='',on=false)=>`<button class="plain square${on?' active':''}" data-action="${act}" data-index="${index}" title="${label}" aria-label="${label}">${icon(ico)}</button>`;
-const badge=(source)=>`<span class="badge ${source==='Codex'?'green':'orange'}">${esc(source)}</span>`;
+const badge=(source)=>`<span class="badge ${({Codex:'green','Claude Code':'orange',DSH:'indigo',Gemini:'blue',Muse:'violet'})[source]||'green'}">${esc(source)}</span>`;
 let lib=Library.create(),reports=[],used=0,job=null,demo=false,term='',source='',matches=[],active=null,hits=[],cursor=0;
 let toastTime,delay,visibleRows,shownStart,shownEnd,lastOs,dragCount=0;
 const modal=$('modal'),progress=$('progress');
@@ -1069,29 +2719,30 @@ function download(blob,name) {
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),20000);
 }
-const roots=[['Codex','会话','.codex/sessions'],['Codex','归档','.codex/archived_sessions'],['Claude Code','会话','.claude/projects']];
+const roots=[['Codex','会话','.codex/sessions'],['Codex','归档','.codex/archived_sessions'],['Claude Code','会话','.claude/projects'],['DSH','DeepSeek','.dsh/sessions'],['Gemini','CLI','.gemini/tmp'],['Muse','Code','.local/share/muse/sessions']];
 function locationFor(i){
   return lastOs==='windows'?'%USERPROFILE%\\'+roots[i][2].replaceAll('/','\\'):'~/'+roots[i][2];
 }
 function locations(os){
   lastOs=os;
   for(const b of document.querySelectorAll('[data-os]')) b.setAttribute('aria-pressed',b.dataset.os===os);
-  $('hint').textContent=os==='windows'?'复制路径到文件资源管理器的地址栏，按回车，再把要查看的文件夹拖入上方。':'在主目录显示隐藏文件，或在访达按 ⌘ ⇧ G 粘贴路径，再把日志拖入上方。';
-  $('locations').innerHTML=roots.map(([s,name],i)=>`<div class="pathRow"><span class="srcTag ${i===2?'cl':''}">${icon(i===2?'spark':'code')}${s} <em>${name}</em></span><code>${esc(locationFor(i))}</code>${ctl('path','复制路径','copy',i)}</div>`).join('');
+  $('hint').textContent=os==='windows'?'把路径复制到文件资源管理器地址栏。Gemini 和 Muse 桌面版请点「导入指南」。':'在访达按 ⌘ ⇧ G，或在主目录显示隐藏文件。桌面版导出步骤见「导入指南」。';
+  $('locations').innerHTML=roots.map(([s,name],i)=>`<div class="pathRow"><span class="srcTag ${['','','cl','indigo','blue','violet'][i]}">${icon(i>=2?'spark':'code')}${s} <em>${name}</em></span><code>${esc(locationFor(i))}</code><div class="pathTools">${i>=3?btn('how','导入指南','','link',i):''}${ctl('path','复制路径','copy',i)}</div></div>`).join('');
 }
 locations(/Mac|Linux|Android|iPhone|iPad/i.test(navigator.platform)?'unix':'windows');
 function help(){
   show('怎样找回对话？',`<div class="prose">
     <h3>1　找到仍在磁盘上的日志</h3><p>选择会话目录或备份副本。若换过系统、项目名或工作环境，可分批导入旧目录和新目录。</p>
     ${roots.map(([s,n],i)=>`<p>${s} ${n}　<code>${esc(locationFor(i))}</code></p>`).join('')}
+    <p>DSH 可直接打开压缩会话或 /export 生成的 ZIP。Gemini 应用请从 Google Takeout 导出「我的活动记录」中的 Gemini 应用 JSON。Muse 桌面版请从 Data controls 下载对话 ZIP 或 TXT。也可直接粘贴对话。</p>
     <p>以上为常见默认目录，已更改数据目录时请按实际位置选择。WSL 会话可能在对应 Linux 用户主目录中。浏览器的文件夹确认框可能写着“上传”，本工具没有服务器，文件只在当前页面中处理。</p>
     <h3>2　找出你需要的版本</h3><p>用 / 聚焦搜索，按正文、项目路径、文件名或会话 ID 查找。点击“比对版本”，可查看同一来源、同一 ID 下第一处不同的发言。默认展示匹配结果里消息最多的一份。相同角色和正文的副本按顺序折叠，保留文件来源。比对不会自动合并或修改文件。</p>
     <h3>3　把工作接下去</h3><p>在消息旁点书签，挑出决定和待办。打开“接着聊”可预览、编辑、复制交接文字，粘贴到新对话。未选择消息时按首问和最近对话摘录。交接只提供原话，不会执行命令。</p>
-    <h3>边界与隐私</h3><p>支持常见的 UTF-8 JSONL 主会话，每个文件一段对话。仅提取可识别的用户和助手文本，按文件顺序展示，不还原图片、工具结果或完整分支树。无日志、已删除或仅保存在云端的内容无法恢复，也不会修复原应用的会话列表。</p>
+    <h3>边界与隐私</h3><p>支持 UTF-8 日志和明确标识来源的导出记录。若导出中缺少会话 ID，各段会单独展示。仅提取可识别的用户和助手文本，按文件顺序展示，不还原图片、工具结果或完整分支树。无日志、已删除或仅保存在云端的内容无法恢复，也不会修复原应用的会话列表。</p>
     <p>无法解析的行和超过 8 MiB 的单行会被跳过。页面保留的文本有约 4800 万字符的预算，较大的目录请分批处理。日期按本机时区显示。清空、刷新或关闭页面会丢弃当前导入和书签，已下载的文件及已复制的文字不受影响。</p>
     <p>建议只打开自己的日志。分享前请检查对话中的私人信息、链接和代码。</p></div>`,btn('close','知道了','check','btn primary small'));
 }
-const valid=name=>/\.(jsonl|ndjson)$/i.test(name);
+const valid=(name,folder=false)=>/\.(jsonl|ndjson|zstd?|json|zip)$/i.test(name)||(/\.txt$/i.test(name)&&(!folder||/muse/i.test(name)));
 function choose(input){
   modal.close();
   const el=$(input);
@@ -1108,7 +2759,7 @@ for(const id of ['chooseFiles','chooseFolder']){
 async function readEntry(entry,list,token){
   if(token!==job)return;
   if(entry.isFile){
-    if(!valid(entry.name)){token.ignored++;return}
+    if(!valid(entry.name,entry.fullPath.lastIndexOf('/')>0)){token.ignored++;return}
     try{
       const file=await new Promise((resolve,reject)=>entry.file(resolve,reject));
       list.push({file,path:entry.fullPath.replace(/^\//,'')});
@@ -1154,10 +2805,10 @@ function loading(){
 }
 function begin(entries,isDemo=false,token=null){
   if(job && job!==token)return;
-  const files=entries.filter(x=>valid(x.file.name));
+  const files=entries.filter(x=>valid(x.file.name,!!x.file.webkitRelativePath));
   if(!files.length){
     if(token)endJob();
-    show('没有找到日志','<p>请选择 .jsonl 或 .ndjson 文件，或包含这些文件的文件夹。如果拖放失败，可以改用“选择文件夹”。</p>',btn('close','关闭')+btn('folder','选择文件夹','folder','btn primary small'));
+    show('没有找到日志','<p>可选择 JSONL、JSON、Zstd、ZIP 或 Muse 的 TXT 文件。如果拖放失败，可以改用“选择文件夹”。</p>',btn('close','关闭')+btn('folder','选择文件夹','folder','btn primary small'));
     return;
   }
   if(demo!==isDemo){clearAll();demo=isDemo}
@@ -1179,13 +2830,14 @@ function begin(entries,isDemo=false,token=null){
       }else if(d.type==='file'){
         j.processed++;
         const f=d.file;
-        let status=f.error?'未能读取':'没有可识别的对话';
-        if(d.session){
-          const item=lib.add(d.session,f);
-          if(item.duplicate){j.duplicates++;status='相同副本已折叠'}
-          else{used+=d.weight;j.added++;status='已读取'}
+        let added=0,duplicates=0;
+        for(const record of d.records||[]){
+          const item=lib.add(record.session,record.file);
+          if(item.duplicate){j.duplicates++;duplicates++}
+          else{used+=record.weight;j.added++;added++}
         }
-        if(!d.session||f.badLines||f.skippedLines||status.includes('折叠')) j.rows.push({...f,status});
+        const status=f.error?'未能读取':duplicates?'相同副本已折叠 · '+duplicates+' 份':added?'已读取 '+added+' 份':'没有可识别的对话';
+        if(!added||duplicates||f.badLines||f.skippedLines||f.note)j.rows.push({...f,status});
       }else if(d.type==='limit')finish('已达本页文本容量上限。请先导出，再清空并分批导入。未读完的文件不计入结果。');
       else if(d.type==='end')finish();
     };
@@ -1228,7 +2880,7 @@ function clearAll(){
   $('start').hidden=false;document.body.classList.remove('reading');
 }
 function warnings(f){
-  return [f.badLines?`${f.badLines} 行无法解析`:'',f.skippedLines?`${f.skippedLines} 行超出 8 MiB`:''].filter(Boolean).join(' · ');
+  return [f.note?esc(f.note):'',f.badLines?`${f.badLines} 行无法解析`:'',f.skippedLines?`${f.skippedLines} 行超出 8 MiB`:''].filter(Boolean).join(' · ');
 }
 function report(){
   const blocks=reports.map((j,i)=>`<section class="reportBlock"><h3>第 ${reports.length-i} 次导入</h3>
@@ -1237,7 +2889,96 @@ function report(){
     ${j.failed?`<p class="warn">${j.failed} 个文件或目录未能打开。</p>`:''}
     ${j.rows.slice(0,300).map(f=>`<div class="fileNote"><code>${esc(f.path)}</code><small>${f.status}　${warnings(f)}</small></div>`).join('')}
     ${j.rows.length>300?'<p>仅列出本批前 300 条提示。</p>':''}</section>`).join('');
-  show('导入报告',(!lib.groups.size?'<p>没有找到可读的对话。请选用 Codex 或 Claude Code 的会话日志，每个文件一段对话。</p>':'')+blocks,btn('close','完成','check'));
+  show('导入报告',(!lib.groups.size?'<p>没有找到可读的对话。请使用受支持的会话日志或导出文件。也可选择「粘贴对话」。</p>':'')+blocks,btn('paste','粘贴对话','copy')+btn('close','完成','check'));
+}
+
+;
+// This dialog only processes text provided by the user. It does not read the clipboard.
+const providers=['DSH','Gemini','Muse','Codex','Claude Code'];
+function speaker(role,source){return role==='user'?'你':role==='unknown'?'原文（角色未知）':source}
+function how(i){
+  const [name,kind]=roots[i];
+  const guides={
+    3:`<h3>直接打开 DeepSeek Harness 本地会话</h3>
+    <p>复制下方路径，打开 sessions 文件夹，选取整个目录或其中的 session.v4.jsonl.zstd。拾话会在浏览器中解压。</p>
+    <h3>从 DSH 导出</h3><p>在原对话里使用 <code>/export</code>，选择导出的会话 ZIP，或解压后选择主会话的 session.jsonl。不会导入附件和子代理记录。</p>`,
+    4:`<h3>Gemini 桌面版和网页版</h3>
+    <p>打开 <a href="https://takeout.google.com/" rel="noopener noreferrer" target="_blank">Google Takeout ↗</a>，取消全选，勾选「我的活动记录」。在「已包含所有活动数据」中只选「Gemini 应用」，将格式设为 <b>JSON</b> 后导出。</p>
+    <p>选择下载的 ZIP 或解压后 Gemini Apps 下的 MyActivity.json。部分导出只含提问。缺少会话 ID 的记录会分开显示。</p>
+    <h3>Gemini CLI</h3><p>选择下方目录，或进入项目的 chats 文件夹选择 session 开头的 JSON 或 JSONL。</p>`,
+    5:`<h3>Meta Muse 桌面版和网页版</h3>
+    <p>在 Muse 中打开 Settings → Data controls → Download your Muse data，下载完成后导入 ZIP，或选择里面以 <b>Conversation with Muse AI</b> 开头的 TXT 文件。</p>
+    <p>不要导入 Windows 的受保护缓存或账户配置。没有导出文件时，可以粘贴聊天原文。</p>
+    <h3>Muse Code</h3><p>下面是使用默认数据目录时的 CLI 会话位置。自定义路径或 WSL 环境请在对应的用户目录中查找 session.jsonl。</p>`
+  };
+  show(name+' 导入指南',`<div class="prose">${guides[i]}<div class="pathRow"><span>${name} ${kind}</span><code>${esc(locationFor(i))}</code>${ctl('path','复制路径','copy',i)}</div></div>`,
+    btn('paste','粘贴对话','copy','btn small',i-3)+btn('files','选择文件','files','btn primary small'));
+}
+function pasted(raw,mode){
+  const lines=raw.replace(/\r\n?/g,'\n').split('\n');
+  if(mode!=='auto')return raw.trim()?[{role:mode,text:raw.trim(),line:1,time:0}]:[];
+  const out=[];
+  let role='unknown',line=1,buffer=[],fence='';
+  const emit=()=>{const text=buffer.join('\n').trim();if(text)out.push({role,text,time:0,line});buffer=[]};
+  const actor=/^\s*(?:#{1,4}\s*)?(?:\*\*)?(You said|You|User|Me|用户|我|你说|你|您说|您|Assistant|助手|AI|Gemini said|Gemini|Muse AI|Meta Muse|Muse|DSH|DeepSeek Harness|DeepSeek|Claude Code|Claude|Codex)(?:\*\*)?\s*(?:(?:[：:]\s*(?:\*\*)?|[·]\s+\d{4}-\d\d-\d\d .*$)(.*)|$)/i;
+  for(let i=0;i<lines.length;i++){
+    const value=lines[i];
+    const marker=/^\s*(\x60{3,}|~{3,})/.exec(value)?.[1];
+    if(marker){if(!fence)fence=marker;else if(marker.startsWith(fence))fence='';buffer.push(value);continue}
+    const m=!fence&&actor.exec(value);
+    if(!m){buffer.push(value);continue}
+    emit();
+    line=i+1;
+    role=/^(you(?: said)?|me|user|用户|我|你说?|您说?)$/i.test(m[1])?'user':'assistant';
+    if(m[2])buffer.push(m[2]);
+  }
+  emit();return out;
+}
+function pasteDialog(index=0){
+  const name=providers[index]||'DSH';
+  show('粘贴对话',`<div class="pasteForm">
+    <div class="row"><label>来源<select id="pasteSource">${providers.map(p=>`<option${p===name?' selected':''}>${p}</option>`).join('')}</select></label>
+    <label>发言人<select id="pasteMode"><option value="auto">自动识别</option><option value="unknown">保留整段原文</option><option value="user">全部是我的提问</option><option value="assistant">全部是助手回复</option></select></label></div>
+    <textarea id="pasteText" spellcheck="false" aria-label="聊天原文" placeholder="粘贴一段对话，例如&#10;我：整理今天的讨论&#10;${name}：你们决定下周发布第一版。"></textarea>
+    <p class="sub" id="pasteCount" aria-live="polite"></p>
+    <p class="sub">只保留粘贴的内容。未标明发言人的文字会标为「原文」。${demo?'导入后退出示例模式。':''}</p></div>`,
+    btn('close','取消')+btn('pasteSave','导入对话','plus','btn primary small'),true);
+  const refresh=()=>{
+    const tooLong=$('pasteText').value.length>2000000;
+    if(tooLong){
+      $('pasteCount').textContent='单次粘贴最多 200 万个字符，请分段导入。';
+      modal.querySelector('[data-action="pasteSave"]').disabled=true;
+      return;
+    }
+    const items=pasted($('pasteText').value,$('pasteMode').value);
+    const unknown=items.filter(m=>m.role==='unknown').length;
+    const mine=items.filter(m=>m.role==='user').length;
+    $('pasteCount').textContent=`识别到 ${items.length} 条 · 提问 ${mine} · 回复 ${items.length-mine-unknown} · 原文 ${unknown}`;
+    modal.querySelector('[data-action="pasteSave"]').disabled=!items.length;
+  };
+  let timer;
+  $('pasteText').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if($('pasteText'))refresh()},100)};
+  $('pasteSource').onchange=$('pasteMode').onchange=refresh;
+  refresh();$('pasteText').focus();
+}
+function savePaste(){
+  const src=$('pasteSource').value;
+  if($('pasteText').value.length>2000000)return;
+  const messages=pasted($('pasteText').value,$('pasteMode').value);
+  if(!messages.length)return;
+  const weight=messages.reduce((n,m)=>n+m.text.length+60,0);
+  if(weight+(demo?0:used)>48000000){$('pasteCount').textContent='超过本页容量，请缩短文本或先清空已有内容。';return}
+  const session={source:src,id:'',title:clip(messages[0].text.replace(/\s+/g,' '),48),cwd:'',start:0,end:0,messages};
+  modal.close();
+  if(demo)clearAll();
+  active=lib.add(session,{path:'手动粘贴 · '+src,badLines:0,skippedLines:0}).version;
+  used+=weight;
+  const j=loading();j.total=j.processed=j.added=1;
+  finish();
+  const row=matches.findIndex(g=>g.versions.includes(active));
+  while(visibleRows<=row)appendRows();
+  document.body.classList.add('reading');
+  $('results').querySelector('.selected')?.scrollIntoView({block:'nearest'});
 }
 
 ;
@@ -1328,7 +3069,7 @@ function bubble(m,i){
   const html=text.map((s,k)=>k%2?`<pre><code>${hi(s.replace(/^\r?\n|\r?\n$/g,''))}</code></pre>`:hi(s)).join('');
   const body=text.length%2===0?hi(m.text):html;
   return `<article id="msg${i}" class="${user?'user':'assistant'}">
-    <div class="msgTop row"><strong>${user?'你':esc(active.source)}</strong><small>${m.time?stamp(m.time).slice(5):''}</small><small class="line" title="原日志行号">L${m.line}</small>
+    <div class="msgTop row"><strong>${esc(speaker(m.role,active.source))}</strong><small>${m.time?stamp(m.time).slice(5):''}</small><small class="line" title="日志行号或导出记录序号">L${m.line}</small>
     <div class="msgTools row">${ctl('copyMsg','复制消息','copy',i)}${ctl('mark',active.marks.has(i)?'移除摘录':'加入摘录','mark',i,active.marks.has(i))}</div></div>
     <div class="msgBody">${body}</div></article>`;
 }
@@ -1350,7 +3091,7 @@ function renderReader(){
       <div class="row meta">${badge(v.source)}<span title="${esc(v.cwd)}">${esc(leaf(v.cwd))}</span><span>${v.messages.length} 条消息</span>${btn('info','来源','info','plain')}</div>
     </div>${btn('md','导出 MD','download')}${btn('handoff','接着聊','send','btn small primary')}</div>
     ${all.length>1?`<div class="versionBar row">${icon('fork')}<span>同一会话有 ${all.length} 个版本 · 正在看版本 ${idx+1}</span>${btn('compare','比对版本','right','link')}</div>`:''}
-    ${v.files.some(warnings)?`<div class="notice">${btn('info','有日志行被跳过，查看详情','info','link warn')}</div>`:''}
+    ${v.files.some(warnings)?`<div class="notice">${btn('info','有导入提示，查看详情','info','link warn')}</div>`:''}
     ${q?`<div class="hitBar row"><span id="hitCount">${hits.length?'第 1 / '+hits.length+' 条命中消息':'匹配到对话信息'}</span>${hits.length?ctl('prev','上一条匹配','up')+ctl('next','下一条匹配','down'):''}</div>`:''}`;
   readerFoot();
   renderWindow(hits[0]||0);
@@ -1397,7 +3138,7 @@ function info(){
     <h3>时间范围</h3><p>${stamp(v.start)} 至 ${stamp(v.end)}</p>
     <h3>来源文件 · ${v.files.length} 份</h3>
     ${v.files.map(f=>`<div class="fileNote"><code>${esc(f.path)}</code>${f.cwd!==v.cwd?'<small>项目　'+esc(f.cwd||'未记录')+'</small>':''}${f.title!==v.title?'<small>标题　'+esc(f.title)+'</small>':''}<small>${warnings(f)||'未检测到损坏或超长行'}</small></div>`).join('')}
-    <p>路径相对于所选目录。相同副本沿用第一份的时间和标题，消息旁的 L 表示第一份文件中的行号。只显示可识别的用户和助手文本。</p></div>`,btn('close','完成','check'));
+    <p>路径相对于所选目录。相同副本沿用第一份的时间和标题，消息旁的 L 表示第一份文件中的行号或导出记录序号。只显示可识别的用户和助手文本。</p></div>`,btn('close','完成','check'));
 }
 function compare(){
   const versions=lib.groups.get(active.key).versions;
@@ -1405,7 +3146,7 @@ function compare(){
 const sample=(v,other,i)=>{
     const m=v.messages[i],n=other.messages[i];
     if(!m)return '此版本在这里结束';
-    const label=`<b>${m.role==='user'?'你':v.source}</b>　`;
+    const label=`<b>${esc(speaker(m.role,v.source))}</b>　`;
     if(!n || m.role!==n.role)return label+esc(clip(m.text,180));
     let pos=0;
     while(pos<m.text.length && m.text[pos]===n.text[pos])pos++;
@@ -1475,11 +3216,11 @@ function doZip(){
   }catch(e){show('未能打包',`<p>${esc(e.message)} 请缩小筛选范围重试。</p>`,btn('close','关闭'))}
 }
 const actions={
-  help, demo:()=>begin(sampleFiles(),true),folder:()=>choose('chooseFolder'),files:()=>choose('chooseFiles'),
+  help,how,paste:pasteDialog,pasteSave:savePaste, demo:()=>begin(sampleFiles(),true),folder:()=>choose('chooseFolder'),files:()=>choose('chooseFiles'),
   stop:()=>finish('已停止，仅保留读完的文件。'),path:i=>copy(locationFor(i),'路径已复制'),close:()=>modal.close(),
   add:()=>show('导入日志',`<p>${demo?'选好日志后将退出示例。':'追加已有记录或备份。相同来源和会话 ID 的日志会自动比对。'}</p>`+
-    roots.map(([s,n],i)=>`<div class="pathRow"><span>${s} ${n}</span><code>${esc(locationFor(i))}</code>${ctl('path','复制路径','copy',i)}</div>`).join(''),
-    btn('files','选择文件','files')+btn('folder','选择文件夹','folder','btn primary small')),
+    roots.map(([s,n],i)=>`<div class="pathRow"><span>${s} ${n}</span><code>${esc(locationFor(i))}</code><div class="pathTools">${i>=3?btn('how','指南','','link',i):''}${ctl('path','复制路径','copy',i)}</div></div>`).join(''),
+    btn('paste','粘贴对话','copy')+btn('files','选择文件','files')+btn('folder','选择文件夹','folder','btn primary small')),
   clear:()=>{
     if(demo){clearAll();return}
     show('清空本次导入？','<p>本页的对话和书签将被清空。原始日志、已导出的文件不会受到影响。</p>',btn('close','取消')+btn('clearNow','确认清空','clear','btn primary small'));
