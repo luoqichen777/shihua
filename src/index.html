@@ -4,7 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>拾话 · 本地对话找回工具</title>
+<title>拾话 · 在本地找回、比对和导出 AI 对话</title>
+<meta name="description" content="找不到之前的 AI 对话？用拾话在本地搜索 Codex、Claude Code、DSH、Gemini 和 Muse 记录，比对不同备份，导出 Markdown。可用示例试用。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="拾话 · 哪份备份里有你要的那段 AI 对话？">
+<meta property="og:description" content="用 8 段示例，试试搜索关键字、比对版本和导出原文。无需登录，文件在浏览器本地处理。">
+<meta property="og:url" content="https://luoqichen777.github.io/shihua/">
+<meta property="og:image" content="https://luoqichen777.github.io/shihua/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="拾话比对示例。两份备份前四条相同，第五条分别讨论日期目录和离线打印。">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='27' rx='9' fill='%2314634f'/%3E%3Cpath d='M8 11H24M8 17H18' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <style>/*--CSS--*/</style>
 </head>
@@ -53,6 +63,11 @@
     <p id="hint"></p>
     <div id="locations"></div>
   </section>
+  <nav aria-label="项目和反馈" class="projectLinks">
+    <a href="https://github.com/luoqichen777/shihua/releases/latest" target="_blank" rel="noopener noreferrer">下载离线版 ↗</a>
+    <a href="https://github.com/luoqichen777/shihua" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <a href="https://github.com/luoqichen777/shihua/issues/1" target="_blank" rel="noopener noreferrer" title="在 GitHub 上反馈使用结果，反馈公开可见">试用反馈 ↗</a>
+  </nav>
   <footer><b data-icon="shield"></b>只读取你选择的文件，不上传、不改写。关闭页面后清空本次记录。</footer>
 </main>
 <main id="workspace" hidden>
@@ -82,7 +97,7 @@
       </div>
     </div>
     <div id="results"></div>
-    <div id="railBottom"><button data-action="batch" class="btn" id="batch"><b data-icon="archive"></b><span>导出结果</span></button></div>
+    <div id="railBottom"><button data-action="batch" class="btn" id="batch"><b data-icon="archive"></b><span>导出结果</span></button><a href="https://github.com/luoqichen777/shihua/issues/1" target="_blank" rel="noopener noreferrer" title="在 GitHub 上反馈使用结果，反馈公开可见">试用反馈 ↗</a></div>
   </aside>
   <section id="reader" aria-label="对话正文">
     <div id="readerHead"></div>

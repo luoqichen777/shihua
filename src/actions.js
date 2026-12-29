@@ -69,3 +69,8 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();update();if(matches.length)selectRecord(0);
   }
 });
+// Honor the shared demo link once on a fresh load. A hash change never replaces an active import.
+if(location.hash==='#demo'){
+  try{history.replaceState(null,'',location.href.split('#')[0])}catch{}
+  begin(sampleFiles(),true);
+}

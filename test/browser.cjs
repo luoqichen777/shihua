@@ -25,6 +25,18 @@ async function run(test){
  }finally{await browser.close()}
 }
 run(async({page,html,wait,click})=>{
+ // Enter the demo via an external link. No files or network permissions are required.
+ await page.goto('about:blank');
+ await page.goto(file+'#demo');
+ await wait('article');
+ assert.equal(await html('#count'),'8');
+ assert.equal(await page.locator('#railBottom a').getAttribute('href'),'https://github.com/luoqichen777/shihua/issues/1');
+ assert.equal(await page.locator('#railBottom a').getAttribute('rel'),'noopener noreferrer');
+ await click('compare');assert.match(await html('#modal'),/第 5 条开始分叉/);
+ await click('close');await click('clear');await wait('#start');
+ await page.reload();await wait('#start');
+ assert.equal(await page.locator('.projectLinks a').count(),3);
+ console.log('PASS direct demo, compare, exit, public feedback links and reload');
  const fixtures=process.env.SHIHUA_FIXTURES||path.resolve(__dirname,'../fixtures');
  const dir=async name=>{
    await page.locator('#chooseFolder').setInputFiles(path.join(fixtures,name));

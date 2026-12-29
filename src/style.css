@@ -65,6 +65,11 @@ small,.sub{color:var(--muted);font-size:13px}
 .srcTag svg{background:#e8f2eb;color:var(--green);padding:4px;width:25px;height:25px;border-radius:7px;stroke-width:2.3}
 .srcTag.cl svg{background:#fdf0e8;color:#bd5e31}
 footer{justify-content:center;margin:26px 0;color:var(--muted);font-size:13px;gap:6px}
+.projectLinks{display:flex;align-items:center;justify-content:center;gap:20px;margin:21px auto 0;flex-wrap:wrap}
+.projectLinks a,#railBottom a{color:var(--green);font-size:13px;text-underline-offset:4px;text-decoration:none;white-space:nowrap}
+.projectLinks a:hover,#railBottom a:hover{text-decoration:underline}
+.projectLinks+footer{margin-top:10px}
+#railBottom{gap:16px}
 footer svg{width:16px;color:var(--green)}
 #drag{position:fixed;inset:10px;border:2px dashed #538569;z-index:8;background:#effbf3ef;border-radius:18px;pointer-events:none;display:grid;place-items:center;font-size:24px}
 #toast{position:fixed;max-width:90vw;left:50%;bottom:34px;transform:translateX(-50%);background:#1c3c32;color:white;padding:11px 18px;border-radius:10px;box-shadow:0 7px 30px #14261d24;z-index:6;font-size:14px;pointer-events:none}

@@ -1,6 +1,6 @@
 # 拾话 · Shihua
 
-**[在线试用](https://luoqichen777.github.io/shihua/) · [下载离线版 ZIP](https://github.com/luoqichen777/shihua/releases/download/v1.1.0/Shihua-v1.1.0.zip) · [反馈使用体验](https://github.com/luoqichen777/shihua/issues/new?template=feedback.md)**
+**[直接试用 8 段示例](https://luoqichen777.github.io/shihua/#demo) · [导入自己的文件](https://luoqichen777.github.io/shihua/) · [下载离线版 ZIP](https://github.com/luoqichen777/shihua/releases/download/v1.1.0/Shihua-v1.1.0.zip) · [反馈使用体验](https://github.com/luoqichen777/shihua/issues/1)**
 
 在一处搜索 **Codex、Claude Code、DeepSeek Harness（DSH）、Gemini 和 Meta Muse** 的聊天记录。换了电脑、改了项目名，或想把之前的工作带到另一个 AI？打开本地日志或导出包，找到原话，挑出几条消息就能接着聊。
 
@@ -18,7 +18,7 @@ Try **试用示例** with sample conversations, or unzip the release and open `S
 4. 「导出 MD」保存当前版本。「导出结果」把匹配的记录打包成 ZIP。每个 Markdown 文件包含选中版本的全部可读消息。书签只用于交接。
 5. 退出示例，导入自己的目录。可以重复导入旧硬盘、归档或本机的备份。示例与自己的日志分开处理。
 
-**试完了，找到想要的对话了吗？** 欢迎用 [一条简短反馈](https://github.com/luoqichen777/shihua/issues/new?template=feedback.md) 说明你用的客户端、结果和最希望改进的地方。请勿上传对话原文、日志、私有路径或含密钥的截图。
+**试完了，找到想要的对话了吗？** 可在 [试用反馈帖](https://github.com/luoqichen777/shihua/issues/1) 选一个表情反馈结果，也可 [单独报告问题](https://github.com/luoqichen777/shihua/issues/new?template=feedback.md)。GitHub 上的反馈公开可见。请勿上传对话原文、日志、私有路径或含密钥的截图。
 
 ## 如何导入
 
