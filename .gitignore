@@ -1,0 +1,10 @@
+node_modules/
+fixtures/
+verify-*/
+*.jsonl
+*.ndjson
+*.zip
+拾话.html
+Shihua.html
+.DS_Store
+Thumbs.db

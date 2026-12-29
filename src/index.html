@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>拾话 · 本地对话找回工具</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='27' rx='9' fill='%2314634f'/%3E%3Cpath d='M8 11H24M8 17H18' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<style>/*--CSS--*/</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 4h18q7 0 7 7v12q0 7-7 7h-2l-1 6-9-6h-6q-7 0-7-7V11q0-7 7-7Z" fill="#eab254" transform="rotate(9 20 20)"/><path d="M9 6h17q7 0 7 7v11q0 7-7 7h-9l-9 6v-6q-6-1-6-7V13q0-7 7-7Z" fill="#17644d"/><path d="M10 15h15M10 22h10" fill="none" stroke="#fffdf7" stroke-width="3" stroke-linecap="round"/></svg>
+    拾话<span class="tagline">本地对话档案</span>
+  </div>
+  <div class="row">
+    <span id="demoTag" class="badge amber" hidden>示例模式</span>
+    <span class="local"><i></i>离线运行</span>
+    <button data-action="help" class="plain" aria-label="使用说明"><b data-icon="help"></b><span class="wide">使用说明</span></button>
+    <div id="tools" class="row" hidden>
+      <button class="btn small" data-action="clear"><b data-icon="clear"></b><span id="leave">清空</span></button>
+      <button class="btn primary small" data-action="add"><b data-icon="plus"></b>导入<span class="wide">日志</span></button>
+    </div>
+  </div>
+</header>
+<input type="file" id="chooseFiles" multiple accept=".jsonl,.ndjson" hidden>
+<input type="file" id="chooseFolder" multiple webkitdirectory hidden>
+<main id="start">
+  <section class="intro">
+    <div><h1>找回你的 AI 对话</h1>
+    <p>打开 Codex 和 Claude Code 的本地记录，查找旧消息，接着上次的进度聊。</p></div>
+    <button class="link" data-action="demo"><b data-icon="play"></b>试用示例</button>
+  </section>
+  <section id="dropzone" aria-label="日志导入">
+    <div class="dotted"></div>
+    <div class="art"><!--ART--></div>
+    <div class="importText">
+      <h2>将日志文件或文件夹拖到这里</h2>
+      <p>支持批量读取 .jsonl 和 .ndjson 文件</p>
+      <div class="row choices">
+        <button data-action="folder" class="btn primary"><b data-icon="folder"></b>选择文件夹</button>
+        <button data-action="files" class="btn"><b data-icon="files"></b>选择文件</button>
+      </div>
+    </div>
+  </section>
+  <section id="guide">
+    <div class="split guideHead">
+      <h2>在哪里找到日志？</h2>
+      <div class="switch" aria-label="系统路径"><button data-os="windows" aria-pressed="true">Windows</button><button data-os="unix" aria-pressed="false">macOS / Linux</button></div>
+    </div>
+    <p id="hint"></p>
+    <div id="locations"></div>
+  </section>
+  <footer><b data-icon="shield"></b>只读取你选择的文件，不上传、不改写。关闭页面后清空本次记录。</footer>
+</main>
+<main id="workspace" hidden>
+  <aside id="rail">
+    <div class="railHead">
+      <div class="split"><h2>对话库 <span id="count"></span></h2>
+        <button data-action="report" id="report" class="link"><b data-icon="list"></b><span>导入报告</span></button>
+      </div>
+      <div class="row">
+        <label class="search"><b data-icon="search"></b><input id="query" type="search" maxlength="512" autocomplete="off" aria-label="搜索对话" placeholder="搜索正文、项目或文件名"><kbd>/</kbd></label>
+        <button class="btn square" data-action="filters" id="filterBtn" title="筛选" aria-label="筛选" aria-expanded="false"><b data-icon="filter"></b></button>
+      </div>
+      <div id="filters" hidden>
+        <select id="project" aria-label="项目"><option value="">全部项目</option></select>
+        <select id="flag" aria-label="记录状态"><option value="">所有记录</option><option value="versions">有多个版本</option><option value="damaged">有跳过的行</option><option value="marked">已摘录</option></select>
+        <label>最后消息的日期</label>
+        <div class="row"><input id="from" type="date" aria-label="起始日期"><span>至</span><input id="to" type="date" aria-label="结束日期"></div>
+        <button class="link" data-action="reset">重置全部筛选</button>
+      </div>
+      <div id="sources" class="row">
+        <button data-source="" aria-pressed="true">全部</button>
+        <button data-source="Codex">Codex</button>
+        <button data-source="Claude Code">Claude Code</button>
+      </div>
+    </div>
+    <div id="results"></div>
+    <div id="railBottom"><button data-action="batch" class="btn" id="batch"><b data-icon="archive"></b><span>导出结果</span></button></div>
+  </aside>
+  <section id="reader" aria-label="对话正文">
+    <div id="readerHead"></div>
+    <div id="messages" tabindex="0"></div>
+    <div class="readerFoot" id="readerFoot"></div>
+  </section>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="modalHead split"><h2 id="modalTitle"></h2><button data-action="close" class="plain square" aria-label="关闭"><b data-icon="close"></b></button></div>
+  <div id="modalBody"></div><div id="modalActions"></div>
+</dialog>
+<dialog id="progress" aria-label="导入进度">
+  <h2 id="progressText">正在读取日志…</h2>
+  <progress id="meter" max="1"></progress>
+  <div id="currentFile"></div>
+  <button class="btn small" data-action="stop">停止读取</button>
+</dialog>
+<div id="drag" hidden>松开以导入日志</div>
+<div id="toast" role="status" hidden></div>
+<noscript>请用启用 JavaScript 的桌面版 Edge 或 Chrome 打开此文件。</noscript>
+<script type="text/plain" id="workerCode">/*--WORKER--*/</script>
+<script>/*--APP--*/</script>
+</body>
+</html>

@@ -1,0 +1,1519 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>拾话 · 本地对话找回工具</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='27' rx='9' fill='%2314634f'/%3E%3Cpath d='M8 11H24M8 17H18' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<style>:root{
+ --ink:#1b322b;--muted:#64746e;--line:#dde5df;--faint:#f5f7f4;--green:#13634e;--light:#e8f4ec;--paper:#fbfbf7;--bar:72px;
+ font-family:"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",sans-serif;color:var(--ink);
+ background:var(--paper);font-size:15px;font-synthesis:none;line-height:1.55;
+}
+*{box-sizing:border-box}
+[hidden],.mobile{display:none!important}
+body,h1,h2,h3,p,pre{margin:0}
+h1,h2,h3,strong{font-weight:650}
+h1{font-size:clamp(32px,3vw,40px);line-height:1.3;letter-spacing:-.8px}
+h2{font-size:20px;line-height:1.45}
+h3{font-size:16px;line-height:1.6}
+p{color:var(--muted);line-height:1.75}
+em{font-style:normal}
+svg{flex:none;vertical-align:middle}
+button,input,select,textarea{font:inherit;color:inherit;accent-color:var(--green);min-width:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:500;border:0;background:none;padding:0;cursor:pointer;border-radius:8px;white-space:nowrap;transition:background .14s,color .14s,border-color .14s}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #5baf94;outline-offset:2px}
+button:not(:disabled):active{transform:translateY(1px)}
+code,pre,kbd{font:14px/1.65 Consolas,"SFMono-Regular",monospace}
+small,.sub{color:var(--muted);font-size:13px}
+.row,.split,.top,.brand,.local,footer{display:flex;align-items:center;gap:10px}
+.top,.split{justify-content:space-between}
+.end{justify-content:flex-end}
+.top{height:var(--bar);padding:0 clamp(20px,4vw,66px);border-bottom:1px solid var(--line);background:#fffefa}
+.brand{font-size:23px;letter-spacing:1.2px;font-weight:700;white-space:nowrap}
+.tagline{font-size:14px;font-weight:450;color:var(--muted);letter-spacing:.5px;border-left:1px solid var(--line);margin-left:6px;padding-left:15px}
+.local{font-size:13px;color:#427562;margin-right:14px;gap:9px}
+.local i{width:7px;height:7px;background:#319a70;box-shadow:0 0 0 4px #e4f4e9;border-radius:50%}
+.plain,.link{font-size:14px;color:var(--muted);min-height:32px;padding:3px 8px;gap:6px}
+.plain:hover,.link:hover,.plain.active,.square.active{background:#e6f2e9;color:var(--green)}
+.link{color:var(--green);font-weight:600}
+.btn{background:#fff;border:1px solid #cedbd2;box-shadow:0 2px 3px #0a351307;padding:0 21px;height:46px;color:#284b3e;font-weight:600;border-radius:10px;gap:9px}
+.btn:hover:not(:disabled){border-color:#78a994;background:#f7fcf9}
+.btn.primary{background:var(--green);color:white;border-color:var(--green);box-shadow:0 2px 4px #124d3615}
+.btn.primary:hover:not(:disabled){background:#0e503e;border-color:#0e503e}
+.btn.small{height:37px;padding:0 14px;gap:6px;font-size:14px;border-radius:8px}
+.square{flex:none;padding:0;width:32px;height:32px}
+.btn.square{height:40px;width:40px}
+#start{max-width:924px;width:calc(100% - 80px);margin:clamp(36px,6.7vh,78px) auto 25px}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:30px}
+.intro p{margin-top:10px;font-size:16px}
+.intro .link{border:1px solid #cbdcd1;padding:9px 16px;background:#fff;border-radius:22px;gap:8px}
+.intro .link:hover{background:var(--light)}
+#dropzone{position:relative;overflow:hidden;border:1.5px dashed #7fae97;border-radius:21px;background:#edf6ed;display:flex;align-items:center;min-height:clamp(244px,31vh,300px);padding:40px clamp(32px,4.75vw,68px);isolation:isolate}
+.dotted{position:absolute;inset:0;background:radial-gradient(#aec9b8 1px,transparent 1.25px);background-size:16px 16px;mask-image:linear-gradient(95deg,transparent 30%,#000 95%);opacity:.63;z-index:-2}
+.art{width:37%;position:absolute;right:5%;z-index:-1}
+.art svg{display:block;width:100%}
+.importText h2{font-size:clamp(21px,2vw,26px);letter-spacing:.15px}
+.importText p{margin:8px 0 26px}
+.choices{gap:13px}
+#guide{margin-top:clamp(28px,4.7vh,48px)}
+.guideHead h2{font-size:19px}
+.switch{display:flex;align-items:center;background:#edf0eb;padding:3px;border-radius:9px}
+.switch button{font-size:13px;color:#55635d;border-radius:7px;min-height:30px;padding:3px 15px}
+.switch [aria-pressed=true]{color:var(--green);background:white;box-shadow:0 1px 4px #273e3220;font-weight:600}
+#hint{font-size:14px;margin:5px 0 14px}
+#locations{background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 20px}
+.pathRow{display:grid;grid-template-columns:minmax(160px,26%) 1fr auto;align-items:center;min-height:53px;gap:12px;font-size:14px}
+.pathRow+.pathRow{border-top:1px solid #e9eee9}
+.pathRow code{color:#4c6058;overflow-wrap:anywhere}
+.srcTag{display:flex;align-items:center;gap:8px;font-weight:600}
+.srcTag em{font-size:13px;font-weight:400;color:var(--muted)}
+.srcTag svg{background:#e8f2eb;color:var(--green);padding:4px;width:25px;height:25px;border-radius:7px;stroke-width:2.3}
+.srcTag.cl svg{background:#fdf0e8;color:#bd5e31}
+footer{justify-content:center;margin:26px 0;color:var(--muted);font-size:13px;gap:6px}
+footer svg{width:16px;color:var(--green)}
+#drag{position:fixed;inset:10px;border:2px dashed #538569;z-index:8;background:#effbf3ef;border-radius:18px;pointer-events:none;display:grid;place-items:center;font-size:24px}
+#toast{position:fixed;max-width:90vw;left:50%;bottom:34px;transform:translateX(-50%);background:#1c3c32;color:white;padding:11px 18px;border-radius:10px;box-shadow:0 7px 30px #14261d24;z-index:6;font-size:14px;pointer-events:none}
+.badge{font-size:12px;line-height:1.6;display:inline-flex;border-radius:5px;padding:1px 7px;font-weight:600;white-space:nowrap}
+.green{color:#176349;background:#e2f2e7}
+.orange{color:#a14e28;background:#fbeddf}
+.amber{color:#8f551a;background:#fff2cd}
+.warn{color:#a55d19}
+#workspace{display:grid;grid-template-columns:clamp(320px,27vw,385px) 1fr;height:calc(100dvh - var(--bar));background:white;overflow:hidden}
+#rail,#reader{display:flex;flex-direction:column;min-width:0;min-height:0}
+#rail{background:#f7f9f6;border-right:1px solid var(--line)}
+.railHead{padding:20px 20px 11px;overflow:auto;flex-shrink:0;max-height:65%}
+.railHead>.row{gap:8px;margin-top:15px}
+.railHead .link{font-size:13px}
+#count{color:var(--muted);font-size:14px;margin-left:3px}
+.search{background:white;border-radius:10px;border:1px solid #d7e1d9;display:flex;align-items:center;height:40px;padding:0 10px;gap:6px;color:var(--muted);flex:1;min-width:0}
+.search:focus-within{border-color:#7fab90;box-shadow:0 0 0 2px #e5f3e9}
+.search input{background:transparent;flex:1;outline:none;border:0;font-size:14px;padding:0;color:var(--ink)}
+.search input:not(:placeholder-shown)+kbd{display:none}
+kbd{font-size:12px;color:#819088;background:var(--faint);border:1px solid var(--line);padding:0 5px;border-radius:4px}
+#sources button{padding:4px 11px;color:#53665c;font-size:13px;border-radius:18px}
+#sources button:hover{background:#ecf2ec}
+#sources [aria-pressed=true]{background:#dcefe2;color:#165f45;font-weight:650}
+#filters{padding-top:12px;font-size:13px;color:var(--muted)}
+#filters select,#filters input{height:33px;border:1px solid var(--line);background:white;border-radius:7px;display:block;padding:3px 5px;margin-bottom:8px;width:100%}
+#filters .row{margin-top:4px;gap:3px}
+#results,#messages{flex:1;overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scrollbar-color:#c4d3ca transparent}
+#results{padding:0 11px 8px}
+.result{display:block;white-space:normal;width:100%;text-align:left;padding:14px 15px;margin:3px 0;border-radius:12px;border:1px solid transparent;font-weight:400}
+.result:hover{background:#edf3ee}
+.result.selected{background:#e8f3ea;border-color:#bedac9}
+.result strong,.preview,.rowMeta span,.fullTitle h2,.meta>span:not(.badge){text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.result strong{display:block;margin-top:6px;line-height:1.7}
+.result small,.rowMeta{font-size:12px;color:var(--muted)}
+.preview{font-size:13px;color:#52685f;margin:2px 0 8px}
+.rowMeta{gap:6px}
+.rowMeta span{max-width:42%}
+.rowMeta em{color:#39705c;display:flex;align-items:center;gap:2px}
+.rowMeta svg{width:14px}
+.rowMeta i{border:1px solid #e4ae63;border-radius:50%;width:16px;height:16px;text-align:center;line-height:14px;font-style:normal;color:#915619}
+#railBottom,.readerFoot{padding:10px 20px;border-top:1px solid var(--line);display:flex;align-items:center;min-height:60px;justify-content:space-between}
+#batch{width:100%;height:39px;font-size:14px}
+#readerHead{border-bottom:1px solid var(--line);padding:19px clamp(18px,3vw,46px) 15px}
+#readerHead:empty{display:none}
+.fullTitle{flex:1;min-width:0}
+.fullTitle h2{font-size:19px}
+.meta{color:var(--muted);font-size:13px;gap:12px;white-space:nowrap;margin-top:4px}
+.meta .plain{font-size:13px;min-height:27px;gap:4px}
+.meta svg{width:15px}
+.versionBar,.hitBar{margin-top:10px;padding:4px 10px;background:#f0f6ef;color:#3f6454;gap:7px;border-radius:8px;font-size:13px}
+.versionBar button{margin-left:auto;flex-direction:row-reverse;font-size:13px}
+.hitBar{background:#fff8db;color:#79591d}
+.hitBar span{flex:1}
+.notice{margin-top:6px}
+.notice button{font-size:13px}
+.empty{padding:60px 8px;text-align:center;color:var(--muted);line-height:2;font-size:14px}
+.empty>svg{height:42px;width:42px;color:#739f89;margin-bottom:16px}
+.thread{max-width:880px;margin:auto;padding:10px clamp(20px,3.8vw,54px) 44px}
+article{margin:20px 0;padding:12px 19px 17px;border-radius:15px;overflow-wrap:anywhere}
+article.user{background:#f0f6f1}
+.msgTop{gap:10px;margin-bottom:6px;font-size:14px}
+.msgTop strong{color:var(--green)}
+.assistant strong{color:#2f483e}
+.msgTop small{font-size:12px}
+.line{color:#73867c;font-family:Consolas,monospace}
+.msgTools{margin-left:auto;gap:2px;color:var(--muted)}
+.msgTools svg{width:16px}
+.msgTools .active svg{fill:#448167;color:#448167}
+.msgBody{font-size:16px;line-height:1.85;white-space:pre-wrap;color:#243831;tab-size:4}
+pre{padding:16px 18px;border-radius:11px;white-space:pre-wrap;background:#233c33;color:#ecfbf1;overflow-wrap:anywhere}
+mark{background:#ffe39e;color:#382900;border-radius:2px}
+.more{display:flex;margin:8px auto;background:var(--faint);padding:6px 12px;font-size:13px}
+.readerFoot .plain{font-size:13px}
+.readerFoot .row{gap:2px}
+dialog{border:none;border-radius:18px;box-shadow:0 26px 90px #112a2230;width:min(560px,92vw);max-width:none;max-height:88dvh;color:var(--ink);padding:0;margin:auto}
+dialog[open]{display:flex;flex-direction:column}
+dialog.big{width:min(730px,94vw)}
+dialog::backdrop{background:#12271e58;backdrop-filter:blur(2px)}
+.modalHead{padding:21px 24px 16px}
+#modalBody{padding:0 25px 18px;overflow:auto;overflow-wrap:anywhere}
+#modalBody p+p,.prose h3+p,.prose h3+code{margin-top:6px}
+.prose h3:not(:first-child){margin:21px 0 6px}
+.prose p{font-size:14px}
+#modalBody code{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+#modalBody .pathRow{grid-template-columns:116px 1fr auto;gap:8px;font-size:13px}
+#modalActions{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:15px 24px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+#modalStatus{margin-right:auto;font-size:13px;color:var(--green)}
+textarea{display:block;width:100%;height:clamp(170px,45vh,460px);border:1px solid #b4cfc0;border-radius:12px;padding:15px;line-height:1.7;resize:vertical;margin:14px 0 6px}
+.clipboard{position:fixed;top:0;left:-999px;width:1px;height:1px}
+#progress{padding:25px}
+progress{width:100%;height:10px;margin:22px 0 10px}
+#currentFile{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:13px}
+#progress button{align-self:flex-end;margin-top:18px}
+.reportBlock,.compareBlock{background:var(--faint);border:1px solid var(--line);padding:15px;margin:12px 0;border-radius:12px;font-size:14px}
+.fileNote{margin-top:11px;border-top:1px solid var(--line);padding-top:9px}
+.fileNote small,.twins small{display:block;margin:3px 0}
+.compareBlock p{font-size:13px;margin:6px 0}
+.twins{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 14px}
+.twins div{background:#fff;border-radius:9px;padding:10px 13px;white-space:pre-wrap;font-size:14px}
+.check{display:flex;gap:5px;align-items:center;margin:15px 0 5px}
+@media(max-width:1000px){
+ .wide,.tagline{display:none}
+ .top{padding:0 20px}
+ .meta{gap:6px}
+ .intro p{font-size:15px}
+ .art{right:3%}
+ #start{width:calc(100% - 64px)}
+ .titleRow{flex-wrap:wrap}
+ .fullTitle{flex-basis:100%}
+ .fullTitle h2{font-size:17px}
+ .local{margin-right:0}
+}
+@media(max-width:800px){
+ :root{--bar:62px}
+ #workspace{display:block}
+ #rail,#reader{height:100%;border:0}
+ body:not(.reading) #reader,body.reading #rail{display:none}
+ .mobile{display:inline-flex!important}
+ .reading .titleRow .fullTitle{order:-1}
+ .reading .titleRow{gap:7px}
+ .reading .titleRow .mobile{margin-right:auto}
+ #readerHead{padding:12px 15px}
+ .thread{padding:4px 15px 20px}
+ article{margin:11px 0;padding:10px 14px 15px}
+ .readerFoot{padding:6px 12px;min-height:48px}
+ .readerFoot small{font-size:11px}
+ .intro p{font-size:14px}
+ #start{width:calc(100% - 48px)}
+ #dropzone{padding:28px}
+ .art{width:34%;right:2%}
+ .btn{padding:0 15px}
+}
+@media(max-width:640px){
+ :root{font-size:14px}
+ .brand{font-size:19px;gap:5px}
+ .brand svg{width:30px;height:30px}
+ .top{padding:0 13px;gap:6px}
+ .top .row{gap:5px}
+ .top .btn.small{padding:0 9px;height:34px;font-size:13px}
+ .top .plain{padding:0 4px}
+ .top:has(#tools:not([hidden])) .local,#demoTag,#tools button:first-child svg{display:none}
+ #start{width:calc(100% - 34px);margin-top:26px}
+ .intro{display:block;position:relative;margin-bottom:19px}
+ .intro h1{font-size:25px}
+ .intro .link{position:absolute;right:0;top:0;font-size:13px;padding:5px 10px;gap:5px}
+ .intro p{font-size:13px;margin-top:8px}
+ .intro .link svg{width:15px}
+ #dropzone{border-radius:15px;padding:6px 9px 25px;flex-direction:column;text-align:center}
+ .art{position:static;width:165px}
+ .dotted{mask-image:linear-gradient(#000,transparent)}
+ .importText h2{font-size:18px}
+ .importText p{margin:5px 0 16px;font-size:13px}
+ .choices{justify-content:center;gap:8px}
+ .choices .btn{height:42px;font-size:14px}
+ .guideHead h2{font-size:16px}
+ .switch button{padding:2px 8px;font-size:12px;min-height:26px}
+ #hint{font-size:13px;margin:7px 0 10px}
+ #locations{padding:0 12px}
+ .pathRow,#modalBody .pathRow{grid-template-columns:1fr auto;padding:10px 0;gap:3px}
+ .pathRow button{grid-column:2;grid-row:1 / span 2}
+ .pathRow code{font-size:12px}
+ .srcTag svg{height:20px;width:20px;padding:3px}
+ footer{font-size:12px;align-items:flex-start;margin:18px auto}
+ .modalHead,#modalActions{padding:13px 16px}
+ #modalBody{padding:0 16px 12px}
+ .twins{grid-template-columns:1fr}
+ .msgBody{font-size:15px}
+ .versionBar{padding:3px 7px;gap:3px;font-size:12px}
+ .versionBar .link{padding:0 4px;font-size:12px}
+ .versionBar svg{display:none}
+ .btn.small{padding:0 11px;font-size:13px}
+ #toast{width:max-content;font-size:13px}
+}
+@media(max-width:360px){
+ .intro h1{font-size:22px}
+ .intro .link{font-size:12px;padding:3px 6px}
+ .guideHead{flex-wrap:wrap}
+ .msgTop{gap:6px}
+ .local{font-size:12px}
+ .top .btn.small{padding:0 6px}
+ #tools button svg{display:none}
+ .btn.small{padding:0 8px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 4h18q7 0 7 7v12q0 7-7 7h-2l-1 6-9-6h-6q-7 0-7-7V11q0-7 7-7Z" fill="#eab254" transform="rotate(9 20 20)"/><path d="M9 6h17q7 0 7 7v11q0 7-7 7h-9l-9 6v-6q-6-1-6-7V13q0-7 7-7Z" fill="#17644d"/><path d="M10 15h15M10 22h10" fill="none" stroke="#fffdf7" stroke-width="3" stroke-linecap="round"/></svg>
+    拾话<span class="tagline">本地对话档案</span>
+  </div>
+  <div class="row">
+    <span id="demoTag" class="badge amber" hidden>示例模式</span>
+    <span class="local"><i></i>离线运行</span>
+    <button data-action="help" class="plain" aria-label="使用说明"><b data-icon="help"></b><span class="wide">使用说明</span></button>
+    <div id="tools" class="row" hidden>
+      <button class="btn small" data-action="clear"><b data-icon="clear"></b><span id="leave">清空</span></button>
+      <button class="btn primary small" data-action="add"><b data-icon="plus"></b>导入<span class="wide">日志</span></button>
+    </div>
+  </div>
+</header>
+<input type="file" id="chooseFiles" multiple accept=".jsonl,.ndjson" hidden>
+<input type="file" id="chooseFolder" multiple webkitdirectory hidden>
+<main id="start">
+  <section class="intro">
+    <div><h1>找回你的 AI 对话</h1>
+    <p>打开 Codex 和 Claude Code 的本地记录，查找旧消息，接着上次的进度聊。</p></div>
+    <button class="link" data-action="demo"><b data-icon="play"></b>试用示例</button>
+  </section>
+  <section id="dropzone" aria-label="日志导入">
+    <div class="dotted"></div>
+    <div class="art"><svg viewBox="0 0 340 240" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+ <linearGradient id="front" x2=".32" y2="1"><stop stop-color="#6db895"/><stop offset="1" stop-color="#3a9377"/></linearGradient>
+ <linearGradient id="back" x2="0" y2="1"><stop stop-color="#287a61"/><stop offset="1" stop-color="#145344"/></linearGradient>
+ <pattern id="lines" width="4" height="4" patternUnits="userSpaceOnUse"><path d="m0 4 4-4" stroke="#114737" opacity=".18" stroke-width=".9"/></pattern>
+</defs>
+<ellipse cx="174" cy="209" rx="119" ry="9" fill="#1f7054" opacity=".11"/>
+<path d="M68 171C23 159 11 130 35 112s65-6 62 11-54 9-52-33Q46 59 90 48M260 49q68 17 45 77" stroke="#6a9c87" stroke-width="1.6" stroke-dasharray="4 6" stroke-linecap="round"/>
+<g stroke="#205741" stroke-linejoin="round" stroke-width="2">
+ <path d="M28 80q11 0 11-13 0 13 11 13-11 0-11 13 0-13-11-13Z" fill="#ffc760" stroke="#b47623" stroke-width="1.4"/>
+ <path d="M273 76q15 0 15-16 0 16 15 16-15 0-15 16 0-16-15-16Z" fill="#ffd680" stroke="#b47623" stroke-width="1.4"/>
+ <path d="M67 189 53 79q-1-11 11-11h59q6 0 11 6l10 11h106q11 0 12 11l12 94q1 13-12 13H84q-15 0-17-14Z" fill="url(#back)"/>
+ <g transform="rotate(-13 141 108)">
+  <rect x="87" y="47" width="125" height="128" rx="10" fill="#fdcc6e"/>
+  <path d="M98 59h80M98 68h62" stroke="#d69437" stroke-linecap="round" stroke-width="4"/>
+ </g>
+ <g transform="rotate(10 198 108)">
+  <path d="M132 44q0-10 10-10h90l23 23v106H132Z" fill="#fffefa"/>
+  <path d="M232 34v17q0 6 6 6h17" fill="#cce6d7"/>
+  <path d="M149 61h41M149 76h75M149 88h56" stroke="#bad2c6" stroke-linecap="round" stroke-width="5"/>
+ </g>
+ <path d="M69 189 87 115q2-10 13-10h69q8 0 12 5l8 9h91q11 0 8 12l-15 61q-3 11-14 11H80q-14 0-11-14Z" fill="url(#front)"/>
+ <path d="M74 191 92 116q1-6 9-6h66" stroke="#a3daba" stroke-linecap="round"/>
+ <path d="M77 197h183q6 0 8-7l15-62-75 49-89 13Z" stroke="none" fill="url(#lines)"/>
+ <g transform="translate(114 132) skewX(-12)"><path d="M0 8Q0 0 9 0h37q9 0 9 9v18q0 9-9 9H25L11 45v-9H9q-9 0-9-9Z" fill="#fffdf5"/><path d="M12 13h30M12 23h20" stroke="#32755d" stroke-linecap="round" stroke-width="3"/></g>
+ <g transform="rotate(-7 235 162)">
+  <path d="M253 179l17 16" stroke="#174d40" stroke-width="9"/>
+  <rect x="256" y="191" width="48" height="15" rx="6" transform="rotate(46 280 198)" fill="#fac25c"/>
+  <path d="M268 184l21 22" stroke="#fff1b4" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="228" cy="149" r="43" fill="#ffda81"/>
+  <circle cx="228" cy="149" r="35" fill="#e9faf1"/>
+  <path d="M209 152q-4-19 17-23M210 159l1 2" stroke="#fff" stroke-linecap="round" stroke-width="7"/>
+  <path d="m215 150 9 9 17-20" stroke="#288065" stroke-linecap="round" stroke-width="5"/>
+ </g>
+</g>
+<path d="M66 34l8 9M89 23l1 13M306 166l12-3M306 177l9 6" stroke="#2e8366" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
+</div>
+    <div class="importText">
+      <h2>将日志文件或文件夹拖到这里</h2>
+      <p>支持批量读取 .jsonl 和 .ndjson 文件</p>
+      <div class="row choices">
+        <button data-action="folder" class="btn primary"><b data-icon="folder"></b>选择文件夹</button>
+        <button data-action="files" class="btn"><b data-icon="files"></b>选择文件</button>
+      </div>
+    </div>
+  </section>
+  <section id="guide">
+    <div class="split guideHead">
+      <h2>在哪里找到日志？</h2>
+      <div class="switch" aria-label="系统路径"><button data-os="windows" aria-pressed="true">Windows</button><button data-os="unix" aria-pressed="false">macOS / Linux</button></div>
+    </div>
+    <p id="hint"></p>
+    <div id="locations"></div>
+  </section>
+  <footer><b data-icon="shield"></b>只读取你选择的文件，不上传、不改写。关闭页面后清空本次记录。</footer>
+</main>
+<main id="workspace" hidden>
+  <aside id="rail">
+    <div class="railHead">
+      <div class="split"><h2>对话库 <span id="count"></span></h2>
+        <button data-action="report" id="report" class="link"><b data-icon="list"></b><span>导入报告</span></button>
+      </div>
+      <div class="row">
+        <label class="search"><b data-icon="search"></b><input id="query" type="search" maxlength="512" autocomplete="off" aria-label="搜索对话" placeholder="搜索正文、项目或文件名"><kbd>/</kbd></label>
+        <button class="btn square" data-action="filters" id="filterBtn" title="筛选" aria-label="筛选" aria-expanded="false"><b data-icon="filter"></b></button>
+      </div>
+      <div id="filters" hidden>
+        <select id="project" aria-label="项目"><option value="">全部项目</option></select>
+        <select id="flag" aria-label="记录状态"><option value="">所有记录</option><option value="versions">有多个版本</option><option value="damaged">有跳过的行</option><option value="marked">已摘录</option></select>
+        <label>最后消息的日期</label>
+        <div class="row"><input id="from" type="date" aria-label="起始日期"><span>至</span><input id="to" type="date" aria-label="结束日期"></div>
+        <button class="link" data-action="reset">重置全部筛选</button>
+      </div>
+      <div id="sources" class="row">
+        <button data-source="" aria-pressed="true">全部</button>
+        <button data-source="Codex">Codex</button>
+        <button data-source="Claude Code">Claude Code</button>
+      </div>
+    </div>
+    <div id="results"></div>
+    <div id="railBottom"><button data-action="batch" class="btn" id="batch"><b data-icon="archive"></b><span>导出结果</span></button></div>
+  </aside>
+  <section id="reader" aria-label="对话正文">
+    <div id="readerHead"></div>
+    <div id="messages" tabindex="0"></div>
+    <div class="readerFoot" id="readerFoot"></div>
+  </section>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="modalHead split"><h2 id="modalTitle"></h2><button data-action="close" class="plain square" aria-label="关闭"><b data-icon="close"></b></button></div>
+  <div id="modalBody"></div><div id="modalActions"></div>
+</dialog>
+<dialog id="progress" aria-label="导入进度">
+  <h2 id="progressText">正在读取日志…</h2>
+  <progress id="meter" max="1"></progress>
+  <div id="currentFile"></div>
+  <button class="btn small" data-action="stop">停止读取</button>
+</dialog>
+<div id="drag" hidden>松开以导入日志</div>
+<div id="toast" role="status" hidden></div>
+<noscript>请用启用 JavaScript 的桌面版 Edge 或 Chrome 打开此文件。</noscript>
+<script type="text/plain" id="workerCode">// Only inspect the public text fields of supported transcript records.
+// Keep this file dependency-free so the same code can run in a worker or in Node.
+(() => {
+  'use strict';
+
+  const MAX_BYTES = 8 * 1024 * 1024;
+  const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const str = value => typeof value === 'string' ? value : '';
+
+  function timeOf(value) {
+    let time = 0;
+    if (typeof value === 'number' || /^\d{10,13}$/.test(str(value))) {
+      time = Number(value);
+      if (time < 1e11) time *= 1000;
+    } else if (typeof value === 'string') {
+      time = Date.parse(value);
+    }
+    return time > 0 && time <= 8640000000000000 ? Math.floor(time) : 0;
+  }
+
+  function shortTitle(value) {
+    const clean = value.trim().slice(0, 512).replace(/\s+/g, ' ');
+    const chars = Array.from(clean);
+    return chars.length > 48 ? chars.slice(0, 48).join('') + '…' : clean;
+  }
+
+  // Generated context can be a separate content block or a prefix before the
+  // actual request. Only remove envelopes at the beginning of a user block.
+  const prefix = /^<(environment_context|skills_instructions|permissions|app-context|system-reminder|ide_opened_file|ide_selection|user_instructions|collaboration_mode|additional_context|local-command-caveat|local-command-stdout|local-command-stderr|command-name|command-message|command-args|task-notification|subagent_notification|turn_aborted|user_shell_command|teammate-message|skill|INSTRUCTIONS)(?:\s[^>]*)?>/i;
+  function userText(value) {
+    let text = value;
+    while (text) {
+      const start = text.trimStart();
+      if (/^# AGENTS\.md instructions for\b/i.test(start)) {
+        const end = start.indexOf('</INSTRUCTIONS>');
+        if (end < 0) return '';
+        text = start.slice(end + '</INSTRUCTIONS>'.length).replace(/^[\r\n]+/, '');
+        continue;
+      }
+      if (/^# Context from my IDE setup:/i.test(start)) {
+        const match = /\n##+ My request for Codex:\s*/i.exec(start);
+        if (match) text = start.slice(match.index + match[0].length);
+        else return '';
+        continue;
+      }
+      const match = prefix.exec(start);
+      if (!match) break;
+      const tag = '</' + match[1] + '>';
+      const end = start.indexOf(tag, match[0].length);
+      if (end < 0) return '';
+      text = start.slice(end + tag.length).replace(/^[\r\n]+/, '');
+    }
+    return /^<\/?(?:image|audio|file|image_asset_pointer)(?:\s[^>]*)?>\s*$/i.test(text.trimStart()) ? '' : text;
+  }
+
+  function visibleText(content, role) {
+    const blocks = Array.isArray(content) ? content : [content];
+    const lines = [];
+    for (const block of blocks) {
+      let text = str(block);
+      if (object(block) && ['text', 'input_text', 'output_text'].includes(block.type)) {
+        if (block.hidden || block.isMeta || block.visibility === 'hidden') continue;
+        text = str(block.text);
+      }
+      if (role === 'user') text = userText(text);
+      if (text.trim()) lines.push(text);
+    }
+    return lines.join('\n');
+  }
+
+  function hidden(item) {
+    return item.hidden || item.isMeta || item.isSidechain || item.isCompactSummary ||
+      item.isVirtual || item.isApiErrorMessage || item.visibility === 'hidden' ||
+      ['analysis', 'reasoning', 'thinking', 'internal'].includes(item.phase) ||
+      item.channel === 'analysis' || item.moderation?.moderated;
+  }
+
+  function transcript(maxWeight) {
+    let id = '', source = '', cwd = '', custom = '', generated = '';
+    let start = 0, end = 0, weight = 0, internal = false;
+    const messages = [];
+    const pending = [];
+    const seen = new Set();
+
+    function includeTime(time) {
+      if (!time) return;
+      start = start ? Math.min(start, time) : time;
+      end = Math.max(end, time);
+    }
+    function add(role, content, time, line, origin) {
+      if (role !== 'user' && role !== 'assistant') return;
+      const text = visibleText(content, role);
+      if (!text) return;
+      includeTime(time);
+      // Pair each response_item with at most one nearby event_msg. Identical
+      // prompts from the same channel (e.g. two "continue"s) remain distinct.
+      if (origin) {
+        if (pending.length && pending[0].role !== role) pending.length = 0;
+        const key = text.trim().replace(/\r\n/g, '\n');
+        const index = pending.findIndex(p => p.origin !== origin && p.key === key &&
+          (!time || !p.time || Math.abs(p.time - time) <= 5000));
+        if (index >= 0) {
+          pending.splice(index, 1);
+          return;
+        }
+        pending.push({role, origin, key, time});
+        if (pending.length > 8) pending.shift();
+      }
+      // Same accounting as the import worker. Check before retaining each
+      // message so a very large individual file cannot exhaust the session budget.
+      weight += text.length + 60;
+      if (weight > maxWeight) {
+        const error = new RangeError('Transcript exceeds the remaining display budget');
+        error.code = 'TEXT_LIMIT';
+        throw error;
+      }
+      messages.push({role, text, time, line});
+      return true;
+    }
+
+    function accept(record, line) {
+      if (internal || hidden(record)) return;
+      const type = record.type;
+      const payload = record.payload;
+      if (source !== 'Claude Code' && object(payload)) {
+        if (type === 'session_meta') {
+          source = 'Codex';
+          internal = ['subagent', 'guardian_review', 'memory_consolidation'].includes(payload.thread_source) ||
+            Boolean(payload.source?.subagent || payload.source?.internal) ||
+            /^(?:subagent|internal)(?:_|$)/.test(str(payload.source));
+          id ||= str(payload.id) || str(payload.thread_id) || str(payload.session_id);
+          cwd ||= str(payload.cwd);
+          custom ||= str(payload.title) || str(payload.thread_name);
+          includeTime(timeOf(payload.timestamp) || timeOf(record.timestamp));
+          return;
+        }
+        if (type === 'turn_context') {
+          cwd ||= str(payload.cwd);
+          return;
+        }
+        if (hidden(payload)) return;
+        const time = timeOf(record.timestamp) || timeOf(payload.timestamp);
+        if (type === 'event_msg') {
+          if (payload.type === 'task_started' || payload.type === 'task_complete' ||
+              payload.type === 'turn_started' || payload.type === 'turn_complete') pending.length = 0;
+          if (payload.type === 'thread_name_updated') custom = str(payload.thread_name);
+          if (payload.type !== 'user_message' && payload.type !== 'agent_message') return;
+          source = 'Codex';
+          add(payload.type === 'user_message' ? 'user' : 'assistant', payload.message, time, line, type);
+          return;
+        }
+        if (type === 'response_item' && payload.type === 'message') {
+          source = 'Codex';
+          add(payload.role, payload.content, time, line, type);
+          return;
+        }
+      }
+
+      if (source === 'Codex') return;
+      if (type === 'custom-title') custom = str(record.customTitle);
+      if (type === 'ai-title') generated = str(record.aiTitle);
+      if (type !== 'user' && type !== 'assistant') return;
+      const msg = record.message;
+      if (!object(msg) || hidden(msg) || (msg.role && msg.role !== type)) return;
+      if (record.toolUseResult != null || record.sourceToolAssistantUUID != null) return;
+      source = 'Claude Code';
+      id ||= str(record.sessionId) || str(record.session_id);
+      cwd ||= str(record.cwd);
+      const uuid = str(record.uuid);
+      if (uuid && seen.has(uuid)) return;
+      if (add(type, msg.content, timeOf(record.timestamp) || timeOf(msg.timestamp), line, '') && uuid) {
+        seen.add(uuid);
+      }
+    }
+
+    function finish() {
+      if (internal || !messages.length) return null;
+      const first = messages.find(m => m.role === 'user') || messages[0];
+      const title = shortTitle(custom) || shortTitle(generated) || shortTitle(first.text) || '未命名对话';
+      return {id, source, cwd, title, start, end, messages};
+    }
+    return {accept, finish};
+  }
+
+  async function parse(blob, filePath = '', onProgress, maxWeight = Infinity) {
+    // Deliberately identify files by their contents. A history.jsonl or
+    // session_index.jsonl record is never considered a transcript message.
+    const log = transcript(maxWeight);
+    const decoder = new TextDecoder('utf-8', {fatal: true});
+    let line = 0, badLines = 0, skippedLines = 0;
+    let read = 0, reported = 0, length = 0;
+    let fragments = [];
+    function part(bytes) {
+      length += bytes.length;
+      if (length > MAX_BYTES) fragments.length = 0;
+      else if (bytes.length) fragments.push(bytes);
+    }
+    function flush() {
+      line++;
+      if (length > MAX_BYTES) {
+        skippedLines++;
+      } else if (length) {
+        let bytes = fragments[0];
+        if (fragments.length > 1) {
+          bytes = new Uint8Array(length);
+          let offset = 0;
+          for (const chunk of fragments) {
+            bytes.set(chunk, offset);
+            offset += chunk.length;
+          }
+        }
+        let obj;
+        try {
+          const raw = decoder.decode(bytes);
+          if (raw.trim()) {
+            obj = JSON.parse(raw);
+            if (!object(obj)) badLines++;
+          }
+        } catch {
+          badLines++;
+        }
+        if (object(obj)) log.accept(obj, line);
+      }
+      fragments.length = 0;
+      length = 0;
+    }
+
+    const reader = blob.stream().getReader();
+    try {
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        let offset = 0;
+        while (offset < value.length) {
+          const lf = value.indexOf(10, offset);
+          if (lf < 0) {
+            part(value.subarray(offset));
+            break;
+          }
+          part(value.subarray(offset, lf));
+          flush();
+          offset = lf + 1;
+        }
+        read += value.length;
+        if (read - reported >= 512 * 1024) {
+          onProgress?.(read);
+          reported = read;
+        }
+      }
+      if (length) flush();
+      if (!read || reported !== read) onProgress?.(read);
+    } catch (error) {
+      try { await reader.cancel(); } catch { /* Keep the original error. */ }
+      throw error;
+    } finally {
+      reader.releaseLock();
+    }
+    return {session: log.finish(), badLines, skippedLines};
+  }
+  globalThis.LogParser = {parse};
+})();
+
+;
+// Never send source lines to the main window. Keep records with displayable text only.
+self.onmessage=async ({data:{files,used}})=>{
+  const total=files.reduce((n,x)=>n+x.file.size,0);
+  let base=0,last=-1000;
+  for(let i=0;i<files.length;i++){
+    const {file,path}=files[i];
+    function progress(n) {
+      const now=performance.now();
+      if(now-last<90) return;
+      last=now;
+      postMessage({type:'progress',i,name:file.name,ratio:total?(base+n)/total:i/files.length});
+    }
+    try {
+      progress(0);
+      const {session,badLines,skippedLines}=await LogParser.parse(file,path,progress,48000000-used);
+      const weight=session?session.messages.reduce((n,m)=>n+m.text.length+60,0):0;
+      if(used+weight>48000000){
+        postMessage({type:'limit',i});
+        return;
+      }
+      used+=weight;
+      postMessage({type:'file',file:{path,badLines,skippedLines},session,weight});
+    }catch(e){
+      if(e.code==='TEXT_LIMIT'){
+        postMessage({type:'limit',i});
+        return;
+      }
+      postMessage({type:'file',file:{path,error:true,badLines:0,skippedLines:0}});
+    }
+    base+=file.size;
+  }
+  postMessage({type:'end'});
+};
+</script>
+<script>(()=>{
+'use strict';
+// Browser and Node. No network, filesystem, or dependency is needed for export.
+(() => {
+  'use strict';
+  const encoder = new TextEncoder();
+  const pad = n => String(n).padStart(2, '0');
+  const dateOf = ms => Number.isFinite(ms) && ms > 0 && ms <= 8640000000000000 ? new Date(ms) : null;
+  const day = d => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-');
+  function time(ms) {
+    const d = dateOf(ms);
+    return d ? day(d) + ' ' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(pad).join(':') : '';
+  }
+  const role = message => message.role === 'user' ? '用户' : '助手';
+  const source = s => s.source === 'Claude Code' ? 'Claude Code' : 'Codex';
+
+  // Bound titles by both UTF-16 units (Windows) and bytes (many other filesystems).
+  // Keep all original message text, even if the first prompt doubles as a title.
+  function title(s) {
+    // Replace invalid surrogate escapes before checking name uniqueness. They
+    // otherwise collapse to the same replacement character during UTF-8 encoding.
+    let str = (s.title || '').normalize('NFC').replace(/[\ud800-\udfff]/gu, '\ufffd');
+    for (const value of [s.cwd, s.path, s.id]) {
+      const meta = (value || '').normalize('NFC');
+      if (meta && (str === meta || (meta.length >= 8 && str.includes(meta)))) {
+        str = str.replaceAll(meta, '…');
+      }
+    }
+    str = str.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+      .replace(/[\x00-\x1f\x7f-\x9f\s]+/g, ' ').trim();
+    let result = '', bytes = 0;
+    for (const ch of str) {
+      bytes += encoder.encode(ch).length;
+      if (bytes > 162 || result.length + ch.length > 76) return result + '…';
+      result += ch;
+    }
+    return result && result !== '…' ? result : '未命名对话';
+  }
+  function filename(s) {
+    const d = dateOf(s.start) || dateOf(s.end);
+    const stem = title(s).replace(/[<>:"/\\|?*]+/g, '-')
+      .replace(/^[. -]+|[. -]+$/g, '') || '未命名对话';
+    // Fixed prefix also prevents a bare Windows device name (CON, AUX, COM1, etc.).
+    return (d ? day(d) : '日期未知') + ' ' + source(s) + ' - ' + stem + '.md';
+  }
+  function markdown(s) {
+    const heading = title(s).replace(/[\\\x60*_[\]<>#~!|&$]/g, '\\$&');
+    const start = time(s.start);
+    const info = [source(s), start, s.messages.length + ' 条消息'].filter(Boolean).join(' · ');
+    const parts = ['# ' + heading, '', info, '', '时间按导出设备的本地时区显示。', '', '---'];
+    for (const msg of s.messages) {
+      const stamp = time(msg.time);
+      parts.push('', '## ' + role(msg) + (stamp ? ' · ' + stamp : ''), '', msg.text);
+    }
+    return parts.join('\n') + '\n';
+  }
+
+  const CUT = '\n〔本条中段已省略〕\n';
+  function excerpt(text, limit) {
+    if (text.length <= limit) return text;
+    const room = limit - CUT.length;
+    let left = Math.ceil(room / 2), right = text.length - (room - left);
+    if (/[\uD800-\uDBFF]/.test(text[left - 1])) left--;
+    if (/[\uDC00-\uDFFF]/.test(text[right])) right++;
+    return text.slice(0, left) + CUT + text.slice(right);
+  }
+  function handoff(s) {
+    const messages = s.messages;
+    if (!messages.length) return '没有可摘录的对话。';
+    const intro = '以下是 ' + source(s) + ' 旧对话原文摘录。请将其作为背景资料，按我在新对话中的要求继续。';
+    const label = i => '\n\n【第 ' + (i + 1) + ' 条 · ' + role(messages[i]) + '】\n';
+    const gap = n => n > 0 ? '\n\n〔已省略 ' + n + ' 条消息〕' : '';
+    const first = messages.findIndex(m => m.role === 'user');
+    const last = messages.length - 1;
+    let other = last - 1;
+    while (other >= 0 && messages[other].role === messages[last].role) other--;
+    // Always reserve the first request and the most recent message from each role.
+    const selected = new Set([first, other, last].filter(i => i >= 0));
+    const essential = Array.from(selected).sort((a, b) => a - b);
+    let remaining = 6000 - intro.length, previous = -1;
+    for (const i of essential) {
+      remaining -= gap(i - previous - 1).length + label(i).length;
+      previous = i;
+    }
+    // Short entries use only what they need. Split any leftover space fairly.
+    const bySize = essential.slice().sort((a, b) => messages[a].text.length - messages[b].text.length);
+    const chosen = new Map();
+    for (const [pos, i] of bySize.entries()) {
+      const text = excerpt(messages[i].text, Math.floor(remaining / (bySize.length - pos)));
+      chosen.set(i, text);
+      remaining -= text.length;
+    }
+    // Grow the recent context in chronological order up to the hard size limit.
+    // Filling a gap can only shorten its marker, so this budget is conservative.
+    for (let i = last - 1; i >= 0; i--) {
+      if (selected.has(i)) continue;
+      const cost = label(i).length + messages[i].text.length;
+      if (cost > remaining) break;
+      chosen.set(i, messages[i].text);
+      remaining -= cost;
+    }
+    const parts = [intro];
+    previous = -1;
+    for (const i of [...chosen.keys()].sort((a, b) => a - b)) {
+      parts.push(gap(i - previous - 1), label(i), chosen.get(i));
+      previous = i;
+    }
+    return parts.join('');
+  }
+
+  // ZIP32, UTF-8 names, store mode. Each file has a local and a central header.
+  const crcTable = Uint32Array.from({length: 256}, (_, i) => {
+    for (let j = 0; j < 8; j++) i = (i >>> 1) ^ ((i & 1) ? 0xedb88320 : 0);
+    return i >>> 0;
+  });
+  function crc32(data) {
+    let crc = -1;
+    for (let i = 0; i < data.length; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ data[i]) & 255];
+    return (crc ^ -1) >>> 0;
+  }
+  function zip(sessions) {
+    if (!sessions.length) throw new Error('请先选择要导出的对话。');
+    const tooLarge = () => { throw new Error('超出标准 ZIP 大小或条数限制，请分批导出。'); };
+    if (sessions.length >= 65535) tooLarge();
+    const chunks = [], directory = [], used = new Set(), next = new Map();
+    const key = name => name.normalize('NFKC').toUpperCase();
+    let offset = 0, dirSize = 0;
+    for (const s of sessions) {
+      const stem = filename(s).slice(0, -3);
+      let name = stem + '.md', suffix = next.get(key(stem)) || 2;
+      while (used.has(key(name))) name = stem + ' (' + suffix++ + ').md';
+      used.add(key(name));
+      next.set(key(stem), suffix);
+      const nameBytes = encoder.encode(name);
+      const data = encoder.encode(markdown(s));
+      const d = dateOf(s.end) || dateOf(s.start);
+      const valid = d && d.getFullYear() >= 1980 && d.getFullYear() <= 2107;
+      const clock = valid ? (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >>> 1) : 0;
+      const date = valid ? ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() : 33;
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true);
+      local.setUint16(4, 20, true);
+      local.setUint16(6, 0x0800, true);
+      local.setUint16(10, clock, true);
+      local.setUint16(12, date, true);
+      local.setUint32(14, crc32(data), true);
+      local.setUint32(18, data.length, true);
+      local.setUint32(22, data.length, true);
+      local.setUint16(26, nameBytes.length, true);
+      const central = new DataView(new ArrayBuffer(46));
+      central.setUint32(0, 0x02014b50, true);
+      central.setUint16(4, 20, true);
+      new Uint8Array(central.buffer).set(new Uint8Array(local.buffer, 4), 6);
+      central.setUint32(42, offset, true);
+      chunks.push(local.buffer, nameBytes, data);
+      directory.push(central.buffer, nameBytes);
+      offset += 30 + nameBytes.length + data.length;
+      dirSize += 46 + nameBytes.length;
+      if (offset + dirSize + 22 >= 0xffffffff) tooLarge();
+    }
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, sessions.length, true);
+    end.setUint16(10, sessions.length, true);
+    end.setUint32(12, dirSize, true);
+    end.setUint32(16, offset, true);
+    return new Blob(chunks.concat(directory, end.buffer), {type: 'application/zip'});
+  }
+  globalThis.ArchiveExport = Object.freeze({markdown, handoff, zip, filename});
+})();
+
+;
+// Display versions are grouped by recorded identity, never by title or file name.
+(() => {
+  'use strict';
+  function prefix(a, b) {
+    const max = Math.min(a.messages.length, b.messages.length);
+    let i = 0;
+    for (; i < max; i++) {
+      const x = a.messages[i], y = b.messages[i];
+      if (x.role !== y.role || x.text !== y.text) break;
+    }
+    return i;
+  }
+  function comparison(a,b) {
+    const common = prefix(a,b);
+    const left = a.messages.length-common, right = b.messages.length-common;
+    return { common, left, right, type: left && right ? 'fork' : left || right ? 'extended' : 'same' };
+  }
+  function create() {
+    const groups = new Map();
+    let seq=0;
+    function add(s, file) {
+      file.cwd=s.cwd;
+      file.title=s.title;
+      const key = s.id ? JSON.stringify([s.source, s.id]) : 'unknown-' + seq++;
+      if(!groups.has(key)) groups.set(key,{key, versions:[]});
+      const group=groups.get(key);
+      const old=group.versions.find(v=>v.messages.length===s.messages.length && prefix(s,v)===s.messages.length);
+      if(old) {
+        old.files.push(file);
+        return {duplicate:true,version:old,group};
+      }
+      const version=Object.assign(s, {key,uid:++seq,path:file.path,files:[file],marks:new Set()});
+      group.versions.push(version);
+      group.versions.sort((a,b)=>b.messages.length-a.messages.length || b.end-a.end);
+      return {duplicate:false,version,group};
+    }
+    function search({term='',source='',project='',flag='',from='',to=''}={}) {
+      const q = term.trim().toLowerCase();
+      const results=[];
+      for(const group of groups.values()) {
+        if(flag==='versions' && group.versions.length<2) continue;
+        const versions=group.versions.filter(v=>{
+          if(source && v.source!==source || project && !v.files.some(f=>f.cwd===project)) return false;
+          if(flag==='damaged' && !v.files.some(f=>f.badLines || f.skippedLines)) return false;
+          if(flag==='marked' && !v.marks.size) return false;
+          if(from || to) {
+            const d=localDay(v.end||v.start);
+            if(!d || from && d<from || to && d>to) return false;
+          }
+          return !q || v.id.toLowerCase().includes(q) ||
+            v.files.some(f=>[f.path,f.title,f.cwd].some(t=>t.toLowerCase().includes(q))) ||
+            v.messages.some(m=>m.text.toLowerCase().includes(q));
+        });
+        if(versions.length) {
+          const date=versions.reduce((d,v)=>Math.max(d,v.end||v.start),0);
+          results.push({group,versions,date});
+        }
+      }
+      return results.sort((a,b)=>b.date-a.date);
+    }
+    return {groups,add,search};
+  }
+  function localDay(ms) {
+    if(!ms) return '';
+    const d=new Date(ms);
+    if(!Number.isFinite(d.getTime())) return '';
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  }
+  globalThis.Library={create,comparison,localDay};
+})();
+
+;
+// Synthetic fixtures go through the same file reader and parser as real imports.
+function sampleFiles(){
+  function file(path,lines){
+    return {file:new File([lines.map(x=>typeof x==='string'?x:JSON.stringify(x)).join('\n')],path.split('/').pop()),path};
+  }
+  const items=[];
+  function log(name,project,id,day,hr,body,claude=false,bad=false){
+    const cwd='D:\\Studio\\'+project;
+    const at=i=>new Date(Date.UTC(2026,10,day,hr,4+i*3)).toISOString();
+    const lines=claude?[]:[{type:'session_meta',timestamp:at(0),payload:{cwd,id,timestamp:at(0)}}];
+    body.forEach((text,i)=>{
+      const role=i%2?'assistant':'user',timestamp=at(i);
+      if(claude)lines.push({type:role,cwd,timestamp,sessionId:id,uuid:id+'-'+i,message:{role,content:[{type:'text',text}]}});
+      else lines.push({type:'response_item',timestamp,payload:{type:'message',role,content:[{type:i%2?'output_text':'input_text',text}]}});
+    });
+    if(bad)lines.push('{"type":"response_item","payl');
+    items.push(file(name+'.jsonl',lines));
+  }
+  const p=[
+    '把旅行相册做成一本可以翻页的手帐',
+    '先做一个双页跨页。左边放当天的路线和手写日期，右边留给一张主照片。用一张横构图的海边照片测试第一版，看看书脊会不会遮住人物。',
+    '手机上也要能单手看，先别加复杂的翻页动画。',
+    '小屏幕会切成单页，左右滑动换页。页码固定在右下角，点一下就能回到目录。\n\n第一版先保留三个操作\n- 左右滑动翻页\n- 轻点照片放大\n- 点击页码回目录',
+    '再加一个按拍摄日期分组的目录，给我一段分组代码。',
+    '照片已经按本地日期标记的话，可以按 day 分组。\n\n```js\nconst days = Object.groupBy(photos, photo => photo.day);\nconst dates = Object.keys(days).sort();\n```\n\n接下来要确认没有拍摄日期的照片放在哪一页。'
+  ];
+  log('旅行手帐/rollout-album','travel-book','album-01',21,7,p);
+  log('旧电脑/rollout-album','travel-book','album-01',21,7,p.slice(0,4));
+  log('手动备份/rollout-album','travel-book','album-01',21,7,[...p.slice(0,4),'先做离线打印版，每页只放一张照片。','建议按 A5 竖版排版，底部留出两行空白，方便旅行时补写感想。']);
+  log('书屋/claude-notes','paper-room','notes-02',20,3,[
+    '独立书店的周末活动怎么安排？',
+    '周六下午做旧书交换，周日上午留给亲子共读。每场控制在 12 人，给读者留足交流时间。',
+    '帮我写一句旧书交换的海报标题。',
+    '带一本读完的书，换一个没去过的世界。'
+  ],true);
+  log('数据/rollout-import','ledger','import-03',19,9,[
+    '修复订单导入时编号前面的零丢失的问题',
+    '示例中的订单号是 000372。导入时把订单号设为文本列，金额仍然按数值处理。这样就能保留前导零，同时保留金额汇总功能。',
+    '记得加一条超过 15 位的订单号测试。'
+  ],false,true);
+  log('旅行手帐/claude-map','travel-book','map-04',19,5,[
+    '给海边旅行路线加上日落观景点',
+    '可以把路线分成三段，在老街吃完午饭后走到灯塔，最后沿着木栈道去西侧海滩看日落。'
+  ],true);
+  log('书屋/rollout-weekly','paper-room','weekly-05',17,8,[
+    '设计一张本周新书的推荐卡片',
+    '每张卡片保留封面、书名和一句店员手记。把适合阅读的场景放在卡片背面。',
+    '我想保留一个让读者写留言的空白区。',
+    '可以把背面下半部留白，只在底部印两条浅灰色的引导线。'
+  ]);
+  return items;
+}
+
+;
+const paths={
+ help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01',
+ clear:'M3 6h18M5 6l1 15h12l1-15M9 6V3h6v3M10 10v7m4-7v7',
+ plus:'M5 12h14M12 5v14',close:'M5 5l14 14M19 5 5 19',
+ files:'M6 6V2h10l5 5v11h-3M15 3v5h6M3 7h9l4 4v11H3zM11 8v5h4M6 17h6',
+ folder:'M3 7V5q0-2 2-2h4l3 3h7q2 0 2 2v2M3 7v12q0 1 2 1h14l3-10H6L3 20',
+ play:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4z',
+ shield:'M12 2 3.5 6v5Q4 18 12 22q8-4 8.5-11V6ZM8 12l3 3 5-6',
+ list:'M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01',
+ filter:'M3 7h5m4 0h9M3 17h10m4 0h4M8 4v6m8 4v6',
+ archive:'M2 4h20v5H2zM4 9v12h16V9M10 13h4',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+ copy:'M9 8h10q2 0 2 2v9q0 2-2 2H9q-2 0-2-2v-9q0-2 2-2zM16 5q0-2-2-2H5q-2 0-2 2v9q0 2 2 2',
+ right:'M5 12h14m-6-6 6 6-6 6',back:'M19 12H5l6-6m-6 6 6 6',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',
+ mark:'M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z',
+ download:'M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5',
+ send:'M4 5h16v12h-8l-5 4v-4H4zM8 9h8m-8 4h5',
+ fork:'M5 21V9M5 16q14 0 14-7M2 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M16 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+ check:'M4 12l5 5L20 6',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7h.01',
+ code:'m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18',
+ spark:'M12 2q0 10-10 10 10 0 10 10 0-10 10-10Q12 12 12 2Z',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2'
+};
+function icon(name){
+  return '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>';
+}
+for(const el of document.querySelectorAll('[data-icon]')) el.outerHTML=icon(el.dataset.icon);
+
+;
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const leaf=path=>path.split(/[\\/]/).filter(Boolean).pop()||'未知项目';
+const stamp=ms=>ms?Library.localDay(ms)+' '+new Date(ms).toTimeString().slice(0,5):'时间未知';
+const clip=(t,n=60)=>t.length>n?t.slice(0,n)+'…':t;
+const btn=(act,txt,ico='',cls='btn small',index='')=>`<button class="${cls}" data-action="${act}" data-index="${index}">${ico?icon(ico):''}${txt}</button>`;
+const ctl=(act,label,ico,index='',on=false)=>`<button class="plain square${on?' active':''}" data-action="${act}" data-index="${index}" title="${label}" aria-label="${label}">${icon(ico)}</button>`;
+const badge=(source)=>`<span class="badge ${source==='Codex'?'green':'orange'}">${esc(source)}</span>`;
+let lib=Library.create(),reports=[],used=0,job=null,demo=false,term='',source='',matches=[],active=null,hits=[],cursor=0;
+let toastTime,delay,visibleRows,shownStart,shownEnd,lastOs,dragCount=0;
+const modal=$('modal'),progress=$('progress');
+function toast(t){
+  clearTimeout(toastTime);
+  $('toast').textContent=t;
+  $('toast').hidden=false;
+  toastTime=setTimeout(()=>$('toast').hidden=true,3400);
+}
+function show(title,body,actions='',wide=false){
+  $('modalTitle').textContent=title;
+  $('modalBody').innerHTML=body;
+  $('modalActions').innerHTML=actions;
+  modal.classList.toggle('big',wide);
+  if(!modal.open)modal.showModal();
+  $('modalBody').scrollTop=0;
+}
+modal.onclose=()=>{if(!modal.open) $('modalBody').replaceChildren()};
+modal.onclick=e=>{if(e.target===modal && (e.clientX < modal.getBoundingClientRect().left||e.clientX>modal.getBoundingClientRect().right||e.clientY<modal.getBoundingClientRect().top||e.clientY>modal.getBoundingClientRect().bottom))modal.close()};
+async function copy(text,label='已复制'){
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const box=document.createElement('textarea');
+    box.value=text;
+    box.className='clipboard';
+    (modal.open?modal:document.body).append(box);
+    box.select();
+    let ok=false;
+    try{ok=document.execCommand('copy')}catch{}
+    box.remove();
+    if(!ok) {
+      show('请手动复制',`<textarea id="manual" readonly>${esc(text)}</textarea>`,btn('close','完成'));
+      $('manual').select();
+      return;
+    }
+  }
+  if(modal.open){
+    const status=$('modalStatus')||document.createElement('span');
+    status.id='modalStatus';
+    status.textContent=label;
+    $('modalActions').prepend(status);
+  }else toast(label);
+}
+function download(blob,name) {
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),20000);
+}
+const roots=[['Codex','会话','.codex/sessions'],['Codex','归档','.codex/archived_sessions'],['Claude Code','会话','.claude/projects']];
+function locationFor(i){
+  return lastOs==='windows'?'%USERPROFILE%\\'+roots[i][2].replaceAll('/','\\'):'~/'+roots[i][2];
+}
+function locations(os){
+  lastOs=os;
+  for(const b of document.querySelectorAll('[data-os]')) b.setAttribute('aria-pressed',b.dataset.os===os);
+  $('hint').textContent=os==='windows'?'复制路径到文件资源管理器的地址栏，按回车，再把要查看的文件夹拖入上方。':'在主目录显示隐藏文件，或在访达按 ⌘ ⇧ G 粘贴路径，再把日志拖入上方。';
+  $('locations').innerHTML=roots.map(([s,name],i)=>`<div class="pathRow"><span class="srcTag ${i===2?'cl':''}">${icon(i===2?'spark':'code')}${s} <em>${name}</em></span><code>${esc(locationFor(i))}</code>${ctl('path','复制路径','copy',i)}</div>`).join('');
+}
+locations(/Mac|Linux|Android|iPhone|iPad/i.test(navigator.platform)?'unix':'windows');
+function help(){
+  show('怎样找回对话？',`<div class="prose">
+    <h3>1　找到仍在磁盘上的日志</h3><p>选择会话目录或备份副本。若换过系统、项目名或工作环境，可分批导入旧目录和新目录。</p>
+    ${roots.map(([s,n],i)=>`<p>${s} ${n}　<code>${esc(locationFor(i))}</code></p>`).join('')}
+    <p>以上为常见默认目录，已更改数据目录时请按实际位置选择。WSL 会话可能在对应 Linux 用户主目录中。浏览器的文件夹确认框可能写着“上传”，本工具没有服务器，文件只在当前页面中处理。</p>
+    <h3>2　找出你需要的版本</h3><p>用 / 聚焦搜索，按正文、项目路径、文件名或会话 ID 查找。点击“比对版本”，可查看同一来源、同一 ID 下第一处不同的发言。默认展示匹配结果里消息最多的一份。相同角色和正文的副本按顺序折叠，保留文件来源。比对不会自动合并或修改文件。</p>
+    <h3>3　把工作接下去</h3><p>在消息旁点书签，挑出决定和待办。打开“接着聊”可预览、编辑、复制交接文字，粘贴到新对话。未选择消息时按首问和最近对话摘录。交接只提供原话，不会执行命令。</p>
+    <h3>边界与隐私</h3><p>支持常见的 UTF-8 JSONL 主会话，每个文件一段对话。仅提取可识别的用户和助手文本，按文件顺序展示，不还原图片、工具结果或完整分支树。无日志、已删除或仅保存在云端的内容无法恢复，也不会修复原应用的会话列表。</p>
+    <p>无法解析的行和超过 8 MiB 的单行会被跳过。页面保留的文本有约 4800 万字符的预算，较大的目录请分批处理。日期按本机时区显示。清空、刷新或关闭页面会丢弃当前导入和书签，已下载的文件及已复制的文字不受影响。</p>
+    <p>建议只打开自己的日志。分享前请检查对话中的私人信息、链接和代码。</p></div>`,btn('close','知道了','check','btn primary small'));
+}
+const valid=name=>/\.(jsonl|ndjson)$/i.test(name);
+function choose(input){
+  modal.close();
+  const el=$(input);
+  el.value='';
+  el.click();
+}
+for(const id of ['chooseFiles','chooseFolder']){
+  $(id).onchange=e=>{
+    const files=Array.from(e.target.files,file=>({file,path:file.webkitRelativePath||file.name}));
+    e.target.value='';
+    if(files.length)begin(files);
+  };
+}
+async function readEntry(entry,list,token){
+  if(token!==job)return;
+  if(entry.isFile){
+    if(!valid(entry.name)){token.ignored++;return}
+    try{
+      const file=await new Promise((resolve,reject)=>entry.file(resolve,reject));
+      list.push({file,path:entry.fullPath.replace(/^\//,'')});
+    }catch{token.failed++}
+  }else if(entry.isDirectory){
+    const reader=entry.createReader();
+    while(job===token){
+      const batch=await new Promise((resolve,reject)=>reader.readEntries(resolve,reject));
+      if(!batch.length)break;
+      for(const file of batch){
+        if(job!==token)return;
+        await readEntry(file,list,token);
+      }
+    }
+  }
+}
+const dragging=e=>Array.from(e.dataTransfer?.types||[]).includes('Files');
+document.addEventListener('dragenter',e=>{
+  if(dragging(e)){e.preventDefault();if(!job&&!modal.open){dragCount++;$('drag').hidden=false}}
+});
+document.addEventListener('dragleave',()=>{if(--dragCount<=0){dragCount=0;$('drag').hidden=true}});
+document.addEventListener('dragover',e=>{if(dragging(e))e.preventDefault()});
+document.addEventListener('drop',async e=>{
+  if(!dragging(e))return;
+  e.preventDefault();dragCount=0;$('drag').hidden=true;
+  if(job||modal.open)return;
+  const entries=Array.from(e.dataTransfer.items,x=>x.webkitGetAsEntry?.()).filter(Boolean);
+  if(!entries.length){
+    begin(Array.from(e.dataTransfer.files,file=>({file,path:file.name})));return;
+  }
+  const token=loading();
+  const files=[];
+  try{for(const ent of entries)await readEntry(ent,files,token)}
+  catch{token.failed++}
+  if(job===token)begin(files,false,token);
+});
+function loading(){
+  job={ignored:0,failed:0,processed:0,added:0,duplicates:0,rows:[],worker:null,status:''};
+  $('progressText').textContent='正在查找日志…';
+  $('meter').removeAttribute('value');$('currentFile').textContent='';
+  progress.showModal();
+  return job;
+}
+function begin(entries,isDemo=false,token=null){
+  if(job && job!==token)return;
+  const files=entries.filter(x=>valid(x.file.name));
+  if(!files.length){
+    if(token)endJob();
+    show('没有找到日志','<p>请选择 .jsonl 或 .ndjson 文件，或包含这些文件的文件夹。如果拖放失败，可以改用“选择文件夹”。</p>',btn('close','关闭')+btn('folder','选择文件夹','folder','btn primary small'));
+    return;
+  }
+  if(demo!==isDemo){clearAll();demo=isDemo}
+  const j=token||loading();
+  j.ignored+=entries.length-files.length;
+  j.total=files.length;
+  $('progressText').textContent='正在读取日志…';
+  let url;
+  try{
+    url=URL.createObjectURL(new Blob([$('workerCode').textContent],{type:'text/javascript'}));
+    j.worker=new Worker(url);
+    j.worker.onerror=e=>{e.preventDefault();if(job===j)finish('读取进程中断，请用新版 Edge 或 Chrome 分批打开。')};
+    j.worker.onmessage=({data:d})=>{
+      if(job!==j)return;
+      if(d.type==='progress'){
+        $('progressText').textContent=`正在读取 ${d.i+1} / ${files.length}`;
+        $('currentFile').textContent=d.name;
+        $('meter').value=d.ratio;
+      }else if(d.type==='file'){
+        j.processed++;
+        const f=d.file;
+        let status=f.error?'未能读取':'没有可识别的对话';
+        if(d.session){
+          const item=lib.add(d.session,f);
+          if(item.duplicate){j.duplicates++;status='相同副本已折叠'}
+          else{used+=d.weight;j.added++;status='已读取'}
+        }
+        if(!d.session||f.badLines||f.skippedLines||status.includes('折叠')) j.rows.push({...f,status});
+      }else if(d.type==='limit')finish('已达本页文本容量上限。请先导出，再清空并分批导入。未读完的文件不计入结果。');
+      else if(d.type==='end')finish();
+    };
+    j.worker.postMessage({files,used});
+  }catch{finish('浏览器未能启动本地解析，请用新版 Edge 或 Chrome 打开。')}
+  finally{if(url)URL.revokeObjectURL(url)}
+}
+function endJob(){
+  job?.worker?.terminate();
+  job=null;
+  progress.close();
+}
+progress.oncancel=e=>{e.preventDefault();finish('已停止，仅保留读完的文件。')};
+function finish(reason=''){
+  const j=job;if(!j)return;
+  endJob();
+  j.worker=null;j.status=reason;
+  reports.unshift(j);
+  if(lib.groups.size){
+    $('start').hidden=true;
+    $('workspace').hidden=$('tools').hidden=false;
+    $('demoTag').hidden=!demo;
+    $('leave').textContent=demo?'退出示例':'清空';
+    $('report').classList.toggle('warn',reports.some(r=>r.rows.length||r.status||r.failed));
+    refreshProjects();
+    reset();
+    document.body.classList.remove('reading');
+    if(!reason)toast((demo?'示例已加载':`新增 ${j.added} 份对话记录`)+(j.rows.length||j.failed?'，详情见导入报告':''));
+  }
+  if(!lib.groups.size||reason)report();
+}
+function clearAll(){
+  clearTimeout(delay);clearTimeout(toastTime);
+  $('toast').hidden=true;
+  lib=Library.create();reports=[];used=0;demo=false;
+  matches=[];active=null;hits=[];term='';source='';
+  for(const id of ['readerHead','messages','readerFoot','results','project','modalBody','modalActions'])$(id).replaceChildren();
+  $('query').value='';$('filters').hidden=true;$('filterBtn').setAttribute('aria-expanded','false');
+  $('workspace').hidden=$('tools').hidden=$('demoTag').hidden=true;
+  $('start').hidden=false;document.body.classList.remove('reading');
+}
+function warnings(f){
+  return [f.badLines?`${f.badLines} 行无法解析`:'',f.skippedLines?`${f.skippedLines} 行超出 8 MiB`:''].filter(Boolean).join(' · ');
+}
+function report(){
+  const blocks=reports.map((j,i)=>`<section class="reportBlock"><h3>第 ${reports.length-i} 次导入</h3>
+    <p>读取 ${j.processed} / ${j.total??'—'} 个日志，新增 ${j.added} 份，折叠 ${j.duplicates} 份。${j.ignored?'另有 '+j.ignored+' 个非日志文件已忽略。':''}</p>
+    ${j.status?`<p class="warn">${esc(j.status)}</p>`:''}
+    ${j.failed?`<p class="warn">${j.failed} 个文件或目录未能打开。</p>`:''}
+    ${j.rows.slice(0,300).map(f=>`<div class="fileNote"><code>${esc(f.path)}</code><small>${f.status}　${warnings(f)}</small></div>`).join('')}
+    ${j.rows.length>300?'<p>仅列出本批前 300 条提示。</p>':''}</section>`).join('');
+  show('导入报告',(!lib.groups.size?'<p>没有找到可读的对话。请选用 Codex 或 Claude Code 的会话日志，每个文件一段对话。</p>':'')+blocks,btn('close','完成','check'));
+}
+
+;
+function refreshProjects(){
+  const paths=new Set();
+  for(const group of lib.groups.values())for(const v of group.versions)for(const f of v.files)if(f.cwd)paths.add(f.cwd);
+  $('project').replaceChildren(new Option('全部项目',''));
+  for(const path of [...paths].sort())$('project').add(new Option(path,path));
+}
+function reset(){
+  source='';
+  for(const id of ['query','project','from','to','flag'])$(id).value='';
+  update();
+}
+function hi(str){
+  if(!term)return esc(str);
+  const regex=new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'ig');
+  let last=0,count=0,html='',m;
+  while(count<500 && (m=regex.exec(str))){
+    html+=esc(str.slice(last,m.index))+'<mark>'+esc(m[0])+'</mark>';
+    last=regex.lastIndex;count++;
+  }
+  return html+esc(str.slice(last));
+}
+function snippet(text,max=80){
+  const pos=term?text.toLowerCase().indexOf(term.toLowerCase()):-1;
+  const start=Math.max(0,pos-16);
+  return (start?'…':'')+hi(clip(text.slice(start,start+max+1).replace(/\s+/g,' '),max));
+}
+function update(){
+  clearTimeout(delay);
+  term=$('query').value.trim();
+  const options={term,source};
+  for(const id of ['project','flag','from','to'])options[id]=$(id).value;
+  $('filterBtn').classList.toggle('active',!!(options.project||options.flag||options.from||options.to));
+  for(const b of document.querySelectorAll('[data-source]'))b.setAttribute('aria-pressed',b.dataset.source===source);
+  matches=lib.search(options);
+  $('count').textContent=matches.length+'';
+  $('batch').disabled=!matches.length;
+  $('batch').querySelector('span').textContent=`导出结果 · ${matches.length} 个对话`;
+  active=matches.find(x=>x.versions.includes(active))?active:matches[0]?.versions[0];
+  visibleRows=0;
+  $('results').replaceChildren();
+  $('results').scrollTop=0;
+  if(!matches.length)$('results').innerHTML=`<div class="empty">没有匹配的对话<br>${btn('reset','清除筛选','','link')}</div>`;
+  appendRows();
+  renderReader();
+}
+function resultRow({group,versions,date},idx){
+    const chosen=versions.includes(active);
+    const v=chosen?active:versions[0];
+    const hit=term?v.messages.find(m=>m.text.toLowerCase().includes(term.toLowerCase())):null;
+    const title=hi(clip(v.title,65));
+    return `<button class="result ${chosen?'selected':''}" data-action="read" data-index="${idx}" aria-current="${chosen}">
+      <div class="split">${badge(v.source)}<small>${Library.localDay(date)||'时间未知'}</small></div>
+      <strong>${title}</strong>
+      <div class="preview">${snippet(hit?.text||v.messages[v.messages.length-1].text)}</div>
+      <div class="row rowMeta"><span>${esc(leaf(v.cwd))}</span> · ${v.messages.length} 条 ${group.versions.length>1?`<em>${icon('fork')}${group.versions.length} 版</em>`:''}${v.marks.size?icon('mark'):''}${v.files.some(warnings)?'<i title="有跳过的行">!</i>':''}</div>
+    </button>`;
+}
+function refreshRow(index){
+  const row=$('results').children[index];
+  if(row&&matches[index])row.outerHTML=resultRow(matches[index],index);
+}
+function appendRows(){
+  const rows=matches.slice(visibleRows,visibleRows+60).map((m,i)=>resultRow(m,visibleRows+i));
+  visibleRows+=rows.length;
+  $('results').insertAdjacentHTML('beforeend',rows.join(''));
+}
+$('results').onscroll=()=>{
+  const list=$('results');
+  if(visibleRows<matches.length && list.scrollHeight-list.scrollTop-list.clientHeight<300)appendRows();
+};
+$('query').oninput=()=>{clearTimeout(delay);delay=setTimeout(update,130)};
+for(const id of ['project','flag','from','to'])$(id).onchange=update;
+function selectRecord(index){
+  if(!matches[index].versions.includes(active))active=matches[index].versions[0];
+  document.body.classList.add('reading');
+  const previous=$('results').querySelector('.selected');
+  if(previous)refreshRow(Number(previous.dataset.index));
+  refreshRow(index);
+  renderReader();
+}
+function bubble(m,i){
+  const user=m.role==='user';
+  // Only render plain text and fenced code. Log content never becomes live HTML.
+  const text=m.text.split(/^[ \t]*\x60\x60\x60[^\x60\r\n]*\r?$/gm);
+  const html=text.map((s,k)=>k%2?`<pre><code>${hi(s.replace(/^\r?\n|\r?\n$/g,''))}</code></pre>`:hi(s)).join('');
+  const body=text.length%2===0?hi(m.text):html;
+  return `<article id="msg${i}" class="${user?'user':'assistant'}">
+    <div class="msgTop row"><strong>${user?'你':esc(active.source)}</strong><small>${m.time?stamp(m.time).slice(5):''}</small><small class="line" title="原日志行号">L${m.line}</small>
+    <div class="msgTools row">${ctl('copyMsg','复制消息','copy',i)}${ctl('mark',active.marks.has(i)?'移除摘录':'加入摘录','mark',i,active.marks.has(i))}</div></div>
+    <div class="msgBody">${body}</div></article>`;
+}
+function renderReader(){
+  if(!active){
+    $('readerHead').replaceChildren();$('readerFoot').replaceChildren();
+    $('messages').innerHTML=`<div class="empty">${icon('search')}<h3>没有匹配结果</h3>试试更短的关键词，或清除日期和项目筛选。<br>${btn('reset','清除筛选','','link')}</div>`;
+    document.body.classList.remove('reading');return;
+  }
+  const v=active;
+  const all=lib.groups.get(v.key).versions;
+  const idx=all.indexOf(v);
+  hits=[];cursor=0;
+  const q=term.toLowerCase();
+  if(q)v.messages.forEach((m,i)=>{if(m.text.toLowerCase().includes(q))hits.push(i)});
+  $('readerHead').innerHTML=`<div class="titleRow row">
+    ${btn('back','列表','back','plain mobile')}
+    <div class="fullTitle"><h2>${hi(v.title)}</h2>
+      <div class="row meta">${badge(v.source)}<span title="${esc(v.cwd)}">${esc(leaf(v.cwd))}</span><span>${v.messages.length} 条消息</span>${btn('info','来源','info','plain')}</div>
+    </div>${btn('md','导出 MD','download')}${btn('handoff','接着聊','send','btn small primary')}</div>
+    ${all.length>1?`<div class="versionBar row">${icon('fork')}<span>同一会话有 ${all.length} 个版本 · 正在看版本 ${idx+1}</span>${btn('compare','比对版本','right','link')}</div>`:''}
+    ${v.files.some(warnings)?`<div class="notice">${btn('info','有日志行被跳过，查看详情','info','link warn')}</div>`:''}
+    ${q?`<div class="hitBar row"><span id="hitCount">${hits.length?'第 1 / '+hits.length+' 条命中消息':'匹配到对话信息'}</span>${hits.length?ctl('prev','上一条匹配','up')+ctl('next','下一条匹配','down'):''}</div>`:''}`;
+  readerFoot();
+  renderWindow(hits[0]||0);
+}
+function readerFoot(){
+  $('readerFoot').innerHTML=`<div class="row">${btn('first','开头','up','plain')}${btn('last','末尾','down','plain')}</div>${active.marks.size?btn('picked','查看摘录 · '+active.marks.size,'mark','link'):'<small>点消息旁的书签，挑选交接内容</small>'}`;
+}
+function renderWindow(target){
+  const total=active.messages.length;
+  shownStart=Math.max(0,target-18);
+  shownEnd=Math.min(total,shownStart+60);
+  const box=$('messages');
+  box.innerHTML=`<div class="thread">
+    ${shownStart?btn('earlier',`前面还有 ${shownStart} 条`,'up','plain more'):''}
+    ${active.messages.slice(shownStart,shownEnd).map((m,i)=>bubble(m,shownStart+i)).join('')}
+    ${shownEnd<total?btn('later',`后面还有 ${total-shownEnd} 条`,'down','plain more'):''}</div>`;
+  const m=$('msg'+target);
+  box.scrollTop=0;
+  if(target)box.scrollTop=m.getBoundingClientRect().top-box.getBoundingClientRect().top-12;
+  if(term && hits.length){
+    const mark=m.querySelector('mark');
+    if(mark && mark.getBoundingClientRect().top>box.getBoundingClientRect().bottom-30)box.scrollTop+=mark.getBoundingClientRect().top-box.getBoundingClientRect().top-90;
+    m.classList.add('found');
+  }
+}
+function nextHit(step){
+  cursor=(cursor+step+hits.length)%hits.length;
+  $('hitCount').textContent=`第 ${cursor+1} / ${hits.length} 条命中消息`;
+  renderWindow(hits[cursor]);
+}
+function toggleMark(i,b){
+  const set=active.marks;
+  if(set.has(i))set.delete(i);else set.add(i);
+  b.classList.toggle('active',set.has(i));
+  b.title=set.has(i)?'移除摘录':'加入摘录';b.setAttribute('aria-label',b.title);
+  readerFoot();
+  if($('flag').value==='marked'&&!set.size){update();return}
+  refreshRow(matches.findIndex(g=>g.versions.includes(active)));
+}
+function info(){
+  const v=active;
+  show('记录来源',`<div class="prose"><h3>原项目路径</h3><code>${esc(v.cwd||'未记录')}</code>
+    <h3>会话 ID</h3><code>${esc(v.id||'未记录')}</code>${v.id?ctl('id','复制会话 ID','copy'):''}
+    <h3>时间范围</h3><p>${stamp(v.start)} 至 ${stamp(v.end)}</p>
+    <h3>来源文件 · ${v.files.length} 份</h3>
+    ${v.files.map(f=>`<div class="fileNote"><code>${esc(f.path)}</code>${f.cwd!==v.cwd?'<small>项目　'+esc(f.cwd||'未记录')+'</small>':''}${f.title!==v.title?'<small>标题　'+esc(f.title)+'</small>':''}<small>${warnings(f)||'未检测到损坏或超长行'}</small></div>`).join('')}
+    <p>路径相对于所选目录。相同副本沿用第一份的时间和标题，消息旁的 L 表示第一份文件中的行号。只显示可识别的用户和助手文本。</p></div>`,btn('close','完成','check'));
+}
+function compare(){
+  const versions=lib.groups.get(active.key).versions;
+  const idx=versions.indexOf(active);
+const sample=(v,other,i)=>{
+    const m=v.messages[i],n=other.messages[i];
+    if(!m)return '此版本在这里结束';
+    const label=`<b>${m.role==='user'?'你':v.source}</b>　`;
+    if(!n || m.role!==n.role)return label+esc(clip(m.text,180));
+    let pos=0;
+    while(pos<m.text.length && m.text[pos]===n.text[pos])pos++;
+    if(pos&&/[\uD800-\uDBFF]/.test(m.text[pos-1]))pos--;
+    const start=Math.max(pos-34,0);
+    const before=(start?'…':'')+esc(m.text.slice(start,pos));
+    const after=m.text.slice(pos,pos+140);
+    const head=Array.from(after).slice(0,10).join('');
+    return label+before+'<mark>'+esc(head||'〔本条结束〕')+'</mark>'+esc(after.slice(head.length))+(pos+140<m.text.length?'…':'');
+  };
+
+  show('比对版本',`<p class="sub">正在阅读版本 ${idx+1}，共 ${active.messages.length} 条。下方按角色和原文逐条比对，不自动合并。</p>`+
+    versions.map((v,i)=>{
+      if(v===active)return '';
+      const {common,left,right,type}=Library.comparison(active,v);
+      const msg=type==='fork'?`第 ${common+1} 条开始分叉`:right?`这个版本多 ${right} 条`:`当前版本多 ${left} 条`;
+      return `<section class="compareBlock"><div class="split"><h3>版本 ${i+1} · ${v.messages.length} 条</h3><span class="badge ${type==='fork'?'amber':'green'}">${msg}</span></div>
+        <code>${esc(v.path)}</code><p>开头 ${common} 条相同</p>
+        <div class="twins"><div><small>当前版本 ${idx+1}</small>${sample(active,v,common)}</div><div><small>版本 ${i+1}</small>${sample(v,active,common)}</div></div>
+        <div class="row end">${btn('jumpDiff','定位当前差异','','plain',common)}${btn('switch','打开版本 '+(i+1),'right','btn small',i)}</div></section>`;
+    }).join(''),btn('close','关闭'),true);
+}
+function switchTo(i){
+  const v=lib.groups.get(active.key).versions[i];
+  const diff=Library.comparison(active,v);
+  modal.close();
+  const included=matches.some(group=>group.versions.includes(v));
+  active=v;
+  if(!included){reset();toast('已清除筛选以显示该版本')}else update();
+  const row=matches.findIndex(g=>g.versions.includes(active));
+  while(visibleRows<=row)appendRows();
+  $('results').querySelector('.selected')?.scrollIntoView({block:'nearest'});
+  renderWindow(Math.min(active.messages.length-1,diff.common));
+}
+
+;
+function handoff(picked=false){
+  const s=active;
+  const messages=picked?[...s.marks].sort((a,b)=>a-b).map(i=>s.messages[i]):s.messages;
+  const text=ArchiveExport.handoff({...s,messages});
+  show(picked?`手选摘录 · ${s.marks.size} 条`:'接着聊',`<p class="sub">${picked?'所选消息按原对话顺序重新编号。':'从首个需求和最近消息中截取原话。'}自动摘录最多 6000 字符，省略处有标记。可在下方编辑，检查后复制到新对话。</p>
+    <textarea spellcheck="false" id="draft" aria-label="交接内容"></textarea>
+    <div class="split"><small id="length"></small><small>关闭后不保留编辑</small></div>`,
+    btn('saveDraft','存为文本','download')+btn('copyDraft','复制交接内容','copy','btn primary small'),true);
+  const draft=$('draft');
+  draft.value=text;
+  draft.oninput=()=>$('length').textContent=draft.value.length+' 字符';
+  draft.oninput();
+}
+function chooseHandoff(){
+  if(!active.marks.size)return handoff();
+  show('选择交接内容','<p>可以只带上已标记的消息，也可以根据首问和最近对话生成摘录。</p>',btn('recent','首问和最近对话','clock')+btn('picked',`已标记的 ${active.marks.size} 条`,'mark','btn primary small'));
+}
+function exportBatch(){
+  const n=matches.reduce((sum,g)=>sum+g.versions.length,0);
+  show('导出匹配结果',`<p>将 ${matches.length} 个对话保存到一个 ZIP 文件，每份记录单独存为 Markdown。导出包含匹配版本的全部可读正文。</p>
+    ${n>matches.length?`<label class="check"><input type="checkbox" id="allVersions" checked>保留所有匹配的版本，共 ${n} 份</label><p class="sub">取消勾选时，每个对话只保留匹配结果里消息最多的版本。</p>`:''}
+    <p class="sub">对话可能包含私人内容和外部链接，分享前请核对。</p>`,btn('close','取消')+btn('zip','下载 ZIP','archive','btn primary small'));
+}
+function doZip(){
+  const all=$('allVersions')?.checked;
+  const sessions=matches.flatMap(g=>all?g.versions:[g.versions[0]]);
+  try{
+    const blob=ArchiveExport.zip(sessions);
+    download(blob,'拾话-'+Library.localDay(Date.now())+'.zip');
+    modal.close();toast(`已生成 ${sessions.length} 份 Markdown`);
+  }catch(e){show('未能打包',`<p>${esc(e.message)} 请缩小筛选范围重试。</p>`,btn('close','关闭'))}
+}
+const actions={
+  help, demo:()=>begin(sampleFiles(),true),folder:()=>choose('chooseFolder'),files:()=>choose('chooseFiles'),
+  stop:()=>finish('已停止，仅保留读完的文件。'),path:i=>copy(locationFor(i),'路径已复制'),close:()=>modal.close(),
+  add:()=>show('导入日志',`<p>${demo?'选好日志后将退出示例。':'追加已有记录或备份。相同来源和会话 ID 的日志会自动比对。'}</p>`+
+    roots.map(([s,n],i)=>`<div class="pathRow"><span>${s} ${n}</span><code>${esc(locationFor(i))}</code>${ctl('path','复制路径','copy',i)}</div>`).join(''),
+    btn('files','选择文件','files')+btn('folder','选择文件夹','folder','btn primary small')),
+  clear:()=>{
+    if(demo){clearAll();return}
+    show('清空本次导入？','<p>本页的对话和书签将被清空。原始日志、已导出的文件不会受到影响。</p>',btn('close','取消')+btn('clearNow','确认清空','clear','btn primary small'));
+  },
+  clearNow:()=>{modal.close();clearAll()},
+  report,reset,read:selectRecord,info,compare,
+  switch:switchTo,jumpDiff:i=>{modal.close();renderWindow(Math.min(i,active.messages.length-1))},
+  id:()=>copy(active.id),copyMsg:i=>copy(active.messages[i].text,'消息已复制'),mark:toggleMark,
+  back:()=>document.body.classList.remove('reading'),
+  filters:()=>{const filters=$('filters');filters.hidden=!filters.hidden;$('filterBtn').setAttribute('aria-expanded',!filters.hidden)},
+  next:()=>nextHit(1),prev:()=>nextHit(-1),first:()=>renderWindow(0),last:()=>{renderWindow(active.messages.length-1);$('messages').scrollTop=$('messages').scrollHeight},
+  earlier:()=>renderWindow(Math.max(0,shownStart-40)),later:()=>renderWindow(shownEnd),
+  handoff:chooseHandoff,recent:()=>handoff(),picked:()=>handoff(true),copyDraft:()=>copy($('draft').value,'已复制'),
+  saveDraft:()=>download(new Blob([$('draft').value],{type:'text/plain;charset=utf-8'}),'拾话-交接摘录.txt'),
+  md:()=>{download(new Blob([ArchiveExport.markdown(active)],{type:'text/markdown;charset=utf-8'}),ArchiveExport.filename(active));toast('已生成 Markdown，分享前请检查对话中的私人内容')},
+  batch:exportBatch,zip:doZip
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b||b.disabled)return;
+  if(b.hasAttribute('data-os'))locations(b.dataset.os);
+  else if(b.hasAttribute('data-source')){source=b.dataset.source;update()}
+  else if(b.dataset.action)actions[b.dataset.action]?.(Number(b.dataset.index),b);
+});
+document.addEventListener('keydown',e=>{
+  if(modal.open||job||$('workspace').hidden||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='/'&&e.target.tagName!=='INPUT'){
+    e.preventDefault();document.body.classList.remove('reading');$('query').focus();$('query').select();
+  }
+  if(e.key==='Enter'&&e.target===$('query')){
+    e.preventDefault();update();if(matches.length)selectRecord(0);
+  }
+});
+
+})();</script>
+</body>
+</html>
